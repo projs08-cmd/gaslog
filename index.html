@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GasLog</title>
+<meta name="description" content="주유·충전 기록과 연비·전비를 한눈에 보는 GasLog">
+<meta name="theme-color" content="#0d0f12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GasLog">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;1,700;1,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d0f12;--panel:#161a1f;--line:#262b33;--ink:#f3f4f6;--mute:#8d949e;--acc:#ff3d2e;--acc2:#ff6a4d;--sup:#2a3038;--fs:1}
+:root[data-fs="xs"]{--fs:.76}:root[data-fs="s"]{--fs:.88}:root[data-fs="l"]{--fs:1.15}:root[data-fs="xl"]{--fs:1.32}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:calc(15px*var(--fs))/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.num{font-family:"Barlow Condensed","Noto Sans KR",sans-serif;font-style:italic;font-weight:800;letter-spacing:-.01em}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>try{const f=localStorage.getItem("gaslog.fs");if(f&&f!=="m")document.documentElement.dataset.fs=f}catch(e){}</script>
+</head>
+<body>
+
+<style>
+header.band{padding-block:20px 0;background:linear-gradient(180deg,#14171c,var(--bg))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:clamp(40px,6vw,60px);height:clamp(40px,6vw,60px)}
+.brand h1{margin:0;font-size:calc(clamp(34px,7vw,60px)*var(--fs));line-height:1;font-weight:900;letter-spacing:-.03em}
+.brand h1{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 .3em}
+.brand .en{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:800;font-size:calc(1.35em*var(--fs));color:var(--acc);letter-spacing:-.01em;padding-right:.08em}
+.brand .ko{font-size:calc(.5em*var(--fs));font-weight:700;color:var(--ink)}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#sync{font-size:calc(13px*var(--fs));color:var(--mute);display:flex;align-items:center;gap:6px}
+#sync i{width:8px;height:8px;border-radius:50%;background:var(--mute);display:inline-block}
+#sync.on i{background:#3ddc84}
+.mode{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+.mode button{border:0;background:none;border-radius:999px;height:36px;padding:0 14px;font-size:calc(14px*var(--fs));font-weight:700;color:var(--mute);cursor:pointer;white-space:nowrap}
+.mode button[aria-pressed=true]{background:var(--acc);color:#fff}
+.fsbar{max-width:1240px;margin:0 auto 8px;display:flex;justify-content:flex-end}
+.fs{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.fs button{width:36px;height:36px;border-radius:50%;border:0;background:var(--sup);cursor:pointer;display:grid;place-items:center;padding:0}
+.fs button svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
+.fs button:disabled{opacity:.3;cursor:default}
+.fs button:not(:disabled):hover{background:var(--acc)}
+.trk{position:relative;display:flex;align-items:center;justify-content:space-between;width:72px;height:16px;margin:0 4px}
+.trk::before{content:"";position:absolute;left:3px;right:3px;top:50%;height:2px;margin-top:-1px;background:#3a414b;border-radius:1px}
+.trk i{position:relative;width:6px;height:6px;border-radius:50%;background:#5a626d;transition:transform .2s,background .2s}
+.trk i.on{background:var(--acc);transform:scale(2.2);box-shadow:0 0 0 1.5px var(--panel)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:520px){.side{width:100%;align-items:stretch}.mode button{flex:1}#sync{justify-content:flex-end}}
+</style>
+<header class="band">
+  <div class="fsbar"><div class="fs" role="group" aria-label="글자 크기" id="fsBox"><button type="button" id="fsMinus" aria-label="글자 작게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button><span class="trk" id="fsLv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><output id="fsLbl" class="sr" aria-live="polite">원래대로</output><button type="button" id="fsPlus" aria-label="글자 크게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button></div></div>
+  <div class="wrap top">
+    <div class="brand">
+      <svg viewBox="0 0 34 34" aria-hidden="true" id="logo"><rect x="5" y="4" width="16" height="26" rx="3" fill="var(--acc)"/><rect x="8" y="8" width="10" height="7" rx="1.5" fill="#0d0f12"/><path d="M21 12h4l3 4v10a2 2 0 0 1-4 0v-6h-3" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1><span class="en">GasLog</span> <span class="ko">가스로그</span></h1>
+    </div>
+    <div class="side">
+      <div class="mode" role="group" aria-label="차량 종류"><button type="button" id="mGas" aria-pressed="true">휘발유 · 디젤</button><button type="button" id="mEv" aria-pressed="false">전기차</button></div>
+      <div id="sync"><i></i><span id="syncText">불러오는 중…</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:stretch}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.dash{position:relative;background:radial-gradient(120% 90% at 30% 100%,#1f242b 0%,#121519 60%);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,28px);overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;min-height:340px}
+.dash::after{content:"";position:absolute;inset:auto -10% -40% auto;width:70%;aspect-ratio:1;background:radial-gradient(circle,rgba(255,61,46,.18),transparent 65%);pointer-events:none}
+.dash .lbl{color:var(--mute);font-size:calc(14px*var(--fs));margin:0}
+.big{display:flex;align-items:baseline;gap:10px;margin:4px 0 0;line-height:1}
+.big b{font-size:calc(clamp(64px,11vw,104px)*var(--fs))}
+.big span{font-size:calc(clamp(18px,2.4vw,24px)*var(--fs));font-weight:700}
+#lastDate{color:var(--mute);margin:6px 0 0;font-size:calc(14px*var(--fs))}
+.gauge{width:100%;max-width:340px;align-self:flex-end;margin-top:12px}
+.gauge text{font-family:"Noto Sans KR",sans-serif;fill:var(--mute);font-size:9px}
+#needle{transition:transform .8s cubic-bezier(.2,.9,.3,1.2);transform-origin:100px 100px}
+#gaugeNote{font-size:calc(13px*var(--fs));color:var(--mute);text-align:right;margin:2px 0 0}
+
+form#add{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:16px}
+form#add h2{margin:0;font-size:calc(17px*var(--fs));font-weight:700}
+.field label{display:block;font-size:calc(13px*var(--fs));color:var(--mute);margin-bottom:6px}
+.field input{width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:#0f1215;padding:0 14px;font-size:max(16px,calc(16px*var(--fs)))}
+.field input:focus{border-color:var(--acc)}
+.lit{position:relative}
+.lit input{font-family:"Barlow Condensed",sans-serif;font-size:calc(24px*var(--fs));font-weight:700;padding-right:64px}
+.lit em{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);font-weight:700;font-size:calc(14px*var(--fs))}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--sup);cursor:pointer;font-weight:500;font-size:calc(14px*var(--fs));white-space:nowrap}
+.chips button:hover{border-color:var(--acc)}
+.full{display:flex;align-items:center;gap:10px;font-size:calc(14px*var(--fs));cursor:pointer}
+.full input{width:20px;height:20px;accent-color:var(--acc)}
+.full small{color:var(--mute);font-size:calc(13px*var(--fs))}
+#unitP{font-size:calc(13px*var(--fs));color:var(--mute);margin:-6px 0 0}
+.acts{display:flex;gap:10px}
+#save{flex:1;height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:calc(17px*var(--fs));font-weight:900;cursor:pointer;letter-spacing:.02em;box-shadow:0 8px 24px -8px rgba(255,61,46,.6);transform:skewX(-6deg);white-space:nowrap;padding:0 12px}
+#save span{display:inline-block;transform:skewX(6deg);white-space:nowrap}
+#save:hover{background:var(--acc2)}
+#cancel{height:52px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--mute);padding:0 18px;cursor:pointer;white-space:nowrap}
+#err{color:var(--acc2);font-size:calc(14px*var(--fs));margin:-6px 0 0;min-height:1em}
+</style>
+<section class="band" style="padding-top:20px">
+  <div class="wrap hero">
+    <div class="dash">
+      <div>
+        <p class="lbl" id="sinceLbl">마지막 주유 후</p>
+        <p class="big num"><b id="days">–</b><span id="daysUnit">일</span></p>
+        <p id="lastDate"></p>
+      </div>
+      <svg class="gauge" viewBox="0 0 200 118" role="img" aria-label="평균 주기 대비 경과 게이지">
+        <defs><linearGradient id="arcg" x1="0" x2="1"><stop offset="0" stop-color="#3a414b"/><stop offset=".7" stop-color="#ff8a5c"/><stop offset="1" stop-color="#ff3d2e"/></linearGradient></defs>
+        <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#22272e" stroke-width="14" stroke-linecap="round"/>
+        <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#arcg)" stroke-width="5" stroke-linecap="round"/>
+        <g id="ticks"></g>
+        <text x="16" y="115">0</text><text x="92" y="16">½</text><text x="170" y="115">평균</text>
+        <g id="needle"><path d="M100 100 L100 30" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>
+        <circle cx="100" cy="100" r="8" fill="var(--acc)"/><circle cx="100" cy="100" r="3" fill="#0d0f12"/>
+      </svg>
+      <p id="gaugeNote"></p>
+    </div>
+
+    <form id="add" autocomplete="off">
+      <h2 id="formT">가득 채웠으면 기록하기</h2>
+      <div class="field">
+        <label for="fDate" id="lDate">주유한 날짜</label>
+        <input type="date" id="fDate" name="fDate" required>
+      </div>
+      <div class="field">
+        <label for="fLiters" id="lQty">주유량</label>
+        <div class="lit"><input type="number" id="fLiters" name="fLiters" inputmode="decimal" min="0.1" max="300" step="0.01" placeholder="0.0" required><em id="uQty">L</em></div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="field">
+        <label for="fWon" id="lWon">주유 금액</label>
+        <div class="lit"><input type="number" id="fWon" name="fWon" inputmode="numeric" min="0" step="10" placeholder="0"><em>원</em></div>
+      </div>
+      <div class="chips" id="wchips"></div>
+      <p id="unitP"></p>
+      <div class="field">
+        <label for="fOdo">계기판 누적 주행거리 <span style="opacity:.7" id="lOdoHint">(연비 계산용)</span></label>
+        <div class="lit"><input type="number" id="fOdo" name="fOdo" inputmode="numeric" min="0" step="1" placeholder="예: 52300"><em>km</em></div>
+      </div>
+      <label class="full"><input type="checkbox" id="fFull" checked><span id="lFull">가득 채움</span> <small id="lFullHint">끄면 부분 주유로 저장돼요</small></label>
+      <p id="err" role="alert"></p>
+      <div class="acts"><button id="save" type="submit"><span id="saveT">기록 저장</span></button><button id="cancel" type="button" hidden>취소</button></div>
+    </form>
+  </div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats div{background:var(--panel);padding:14px 16px}
+.stats p{margin:0;color:var(--mute);font-size:calc(13px*var(--fs))}
+.stats b{display:block;font-size:calc(clamp(26px,3.6vw,34px)*var(--fs));line-height:1.1}
+.stats small{font-size:calc(13px*var(--fs));color:var(--mute);font-style:normal;font-family:"Noto Sans KR",sans-serif;font-weight:500;margin-left:4px}
+.stats .hot b{color:var(--acc)}
+.stats .trend{font-size:calc(13px*var(--fs));margin-top:2px}.trend.up{color:#3ddc84}.trend.down{color:var(--acc2)}
+.tip{margin-top:12px;background:linear-gradient(90deg,rgba(255,61,46,.14),rgba(255,61,46,.04));border:1px solid #4a2320;border-radius:16px;padding:12px 16px;font-size:calc(14px*var(--fs))}
+.tip b{color:var(--acc2)}
+</style>
+<section class="band" style="padding-block:0">
+  <div class="wrap">
+    <div class="stats">
+      <div class="hot"><p id="lEco">평균 연비</p><b class="num" id="sEco">–</b></div>
+      <div><p id="lLast">최근 연비</p><b class="num" id="sLast">–</b><p id="sTrend" class="trend"></p></div>
+      <div><p id="lAvg">평균 주유 주기</p><b class="num" id="sAvg">–<small>일</small></b></div>
+      <div><p id="lMonth">이번 달 주유비</p><b class="num" id="sMonth">0<small>원</small></b><p id="sMonthL" class="trend"></p></div>
+    </div>
+    <div class="tip" id="tip"></div>
+  </div>
+</section>
+
+<style>
+.listhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.listhead h2{margin:0;font-size:calc(19px*var(--fs));font-weight:900}
+.listhead p{margin:0;color:var(--mute);font-size:calc(13px*var(--fs))}
+#list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#list li{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto auto auto;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 6px 10px 16px}
+#list .d{font-weight:700;font-size:calc(14px*var(--fs))}
+#list .d small{display:block;color:var(--mute);font-weight:400;font-size:calc(13px*var(--fs))}
+#list .bar{height:10px;border-radius:5px;background:#0f1215;overflow:hidden}
+#list .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff8a5c,var(--acc));border-radius:5px;transform:skewX(-20deg);transform-origin:left}
+#list .bar i.up{background:linear-gradient(90deg,#2fb870,#3ddc84)}
+#list .l{font-size:calc(22px*var(--fs));min-width:3.2em;text-align:right}
+#list .l small{font-size:calc(13px*var(--fs));color:var(--mute);margin-left:2px}
+#list .gap{display:block;font-size:calc(13px*var(--fs));color:var(--mute);margin-top:4px}
+#list button{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--mute);cursor:pointer;font-size:calc(13px*var(--fs));font-weight:700}
+#list button.x{font-size:calc(18px*var(--fs));font-weight:400}
+#list button:hover{background:var(--sup);color:var(--ink)}
+@media(max-width:520px){#list li{grid-template-columns:minmax(0,1fr) auto auto auto;row-gap:6px}#list .mid{grid-column:1/-1;order:3}}
+.empty{border:1px dashed var(--line);border-radius:18px;padding:36px 20px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:calc(16px*var(--fs));margin-bottom:4px}
+.legend{font-size:calc(13px*var(--fs));color:var(--mute);margin:10px 0 0}
+#toast{font-size:calc(14px*var(--fs));position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:#22272e;border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;transition:transform .25s;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:5}
+#toast.show{transform:translate(-50%,0)}
+#toast button{height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+details.back{margin-top:24px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+details.back summary{cursor:pointer;font-weight:700;font-size:calc(14px*var(--fs))}
+.bk{display:grid;gap:10px;margin-top:12px}
+.bk .row{display:flex;gap:8px;flex-wrap:wrap}
+.bk .row button{flex:1;height:44px;font-size:calc(14px*var(--fs));border:1px solid var(--line);border-radius:12px;background:var(--sup);cursor:pointer;white-space:nowrap}
+.bk textarea{width:100%;min-height:80px;background:#0f1215;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:calc(14px*var(--fs))}
+#bMsg{font-size:calc(13px*var(--fs));color:var(--mute)}
+footer{color:var(--mute);font-size:calc(13px*var(--fs));text-align:center}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="listhead"><h2 id="diary">주유 일기</h2><p id="listNote">최근 순</p></div>
+    <ul id="list"></ul>
+    <p class="legend" id="legend" hidden>막대가 초록이면 평균 이상, 빨강이면 평균 미만이에요.</p>
+    <div class="empty" id="empty"><b>첫 기록을 기다리는 중</b><span id="emptyT"></span></div>
+    <details class="back">
+      <summary>백업 · 복원</summary>
+      <div class="bk">
+        <div class="row"><button type="button" id="bCopy">백업 코드 복사</button><button type="button" id="bLoad">붙여넣은 코드로 복원</button></div>
+        <textarea id="bTxt" aria-label="백업 코드" placeholder="백업 코드를 여기에 붙여넣으세요"></textarea>
+        <span id="bMsg">휘발유·디젤과 전기차 기록이 모두 들어가요.</span>
+      </div>
+    </details>
+  </div>
+</section>
+<footer class="band" style="padding-top:0" id="foot">매번 가득 채우고 기록하면 연비가 정확해요 · 기록은 내 계정에만 저장돼요.</footer>
+<div id="toast" role="status"><span id="toastText"></span><button type="button" id="undo">되돌리기</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const parse=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const dayDiff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W=['일','월','화','수','목','금','토'];
+const fmt=s=>{const d=parse(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일'};
+const fmtY=s=>{const d=parse(s);return d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+' ('+W[d.getDay()]+')'};
+const r1=n=>Math.round(n*10)/10;
+const won=n=>Math.round(+n).toLocaleString('ko-KR');
+
+const M={
+ gas:{act:'주유',q:'L',eff:'연비',effU:'km/L',per:'원/L',full:'가득 채움',fullW:'가득 주유',formT:'가득 채웠으면 기록하기',max:300,
+  q:'L',qChips:[20,30,40,50],wChips:[[30000,'3만'],[50000,'5만'],[70000,'7만'],[100000,'10만']],diary:'주유 일기',
+  low:'급출발·급가속을 줄이고 타이어 공기압을 확인해 보세요.',mid:'정속 주행과 불필요한 짐 줄이기로 더 올려 보세요.',
+  foot:'매번 가득 채우고 기록하면 연비가 정확해요'},
+ ev:{act:'충전',q:'kWh',eff:'전비',effU:'km/kWh',per:'원/kWh',full:'완충',fullW:'완충',formT:'충전했으면 기록하기',max:200,
+  qChips:[10,20,40,60],wChips:[[5000,'5천'],[10000,'1만'],[20000,'2만'],[30000,'3만']],diary:'충전 일기',
+  low:'급가속을 줄이고, 추운 날엔 히터 대신 시트·핸들 열선과 출발 전 예약 공조를 써 보세요.',mid:'회생제동을 활용하고 고속 주행을 줄이면 더 올라가요.',
+  foot:'완충할 때 주행거리를 함께 적으면 전비가 정확해요'}
+};
+
+let unsub=null,rows=[],db=null,base=null,LS='fuel-log-v1',lastDeleted=null,toastT=0,editId=null,synced=false;
+let mode='gas';try{if(localStorage.getItem('gaslog.mode')==='ev')mode='ev'}catch(e){}
+let T=M[mode];
+const isEv=r=>!!r.ev;
+
+/* ticks */
+let t='';for(let i=0;i<=10;i++){const a=Math.PI*(1-i/10),c=Math.cos(a),s=Math.sin(a),r0=i%5?66:62;t+=`<line x1="${100+r0*c}" y1="${100-r0*s}" x2="${100+71*c}" y2="${100-71*s}" stroke="${i>=8?'#ff3d2e':'#5a626d'}" stroke-width="${i%5?1.2:2}"/>`}
+$('ticks').innerHTML=t;
+
+if(!$('fDate').value)$('fDate').value=today();
+$('fDate').max=today();
+
+function valid(r){return r&&typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&isFinite(+r.liters)&&+r.liters>0}
+const mine=()=>rows.filter(valid).filter(r=>isEv(r)===(mode==='ev'));
+
+function labels(){
+  T=M[mode];
+  $('mGas').setAttribute('aria-pressed',mode==='gas');$('mEv').setAttribute('aria-pressed',mode==='ev');
+  $('sinceLbl').textContent='마지막 '+T.act+' 후';
+  $('lDate').textContent=T.act+'한 날짜';$('lQty').textContent=T.act+'량';$('uQty').textContent=T.q;$('lWon').textContent=T.act+' 금액';
+  $('lOdoHint').textContent='('+T.eff+' 계산용)';$('lFull').textContent=T.full;$('lFullHint').textContent='끄면 부분 '+T.act+'으로 저장돼요';
+  $('fLiters').max=T.max;
+  $('chips').innerHTML=T.qChips.map(v=>`<button type="button" data-v="${v}">${v} ${T.q}</button>`).join('');
+  $('wchips').innerHTML=T.wChips.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('');
+  $('lEco').textContent='평균 '+T.eff;$('lLast').textContent='최근 '+T.eff;$('lAvg').textContent='평균 '+T.act+' 주기';$('lMonth').textContent='이번 달 '+T.act+'비';
+  $('diary').textContent=T.diary;
+  $('emptyT').textContent=(mode==='ev'?'충전한 뒤':'가득 채운 뒤')+' 날짜·'+T.act+'량·금액·주행거리를 적고 ‘기록 저장’을 누르세요. 두 번째 '+T.fullW+'부터 '+T.eff+'가 나와요.';
+  $('logo').style.display='';
+  setFoot();
+}
+function setFoot(){$('foot').textContent=T.foot+' · '+'기록은 이 기기에 저장돼요. 기기를 바꿀 땐 백업·복원을 이용하세요.'}
+function setFormTitle(){$('formT').textContent=editId?'기록 수정':T.formT;$('saveT').textContent=editId?'수정 저장':'기록 저장';$('cancel').hidden=!editId}
+
+/* 풀탱크 방식: 직전 가득/완충 이후 넣은 양을 모두 더해 계산 */
+function calcEco(list){
+  const asc=list.slice().sort((a,b)=>a.date.localeCompare(b.date)||(a.at||0)-(b.at||0));
+  const eco={},seg={};let lastOdo=null,acc=0;
+  for(const r of asc){
+    acc+= +r.liters;
+    const full=r.full!==false;
+    if(full&&r.odo>0){
+      if(lastOdo!==null&&r.odo>lastOdo){eco[r.id]=(r.odo-lastOdo)/acc;seg[r.id]={km:r.odo-lastOdo,q:acc}}
+      lastOdo=r.odo;acc=0;
+    }else if(full){lastOdo=null;acc=0}
+  }
+  return {eco,seg};
+}
+
+function unitP(){const l=+$('fLiters').value,w=+$('fWon').value;$('unitP').textContent=l>0&&w>0?`${T.q==='L'?'리터':'kWh'}당 ${won(w/l)}원`:''}
+
+function render(){
+  const list=mine().sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0));
+  const n=list.length;
+  $('empty').style.display=n?'none':'';
+  const {eco,seg}=calcEco(list);
+  const vals=Object.values(eco);
+  let km=0,qq=0;Object.values(seg).forEach(s=>{km+=s.km;qq+=s.q});
+  const avgE=qq?km/qq:null;
+  const max=Math.max(1,...vals);
+  $('list').innerHTML=list.map((r,i)=>{
+    const prev=list[i+1];const g=prev?dayDiff(prev.date,r.date):null;
+    const e=eco[r.id];const info=[g!==null?`이전 ${T.act} 후 ${g}일`:'',r.odo>0?`${esc(Number(r.odo).toLocaleString('ko-KR'))} km`:'',`${esc(r1(+r.liters))}${T.q} ${T.act}${r.full===false?' (부분)':''}`,+r.won>0?`<b style="color:var(--ink)">${esc(won(r.won))}원</b> (${esc(won(r.won/r.liters))}${T.per})`:''].filter(Boolean).join(' · ');
+    return `<li><div class="d">${esc(fmt(r.date))}<small>${esc(fmtY(r.date))}</small></div><div class="mid"><div class="bar">${e?`<i class="${avgE&&e>=avgE?'up':''}" style="width:${(e/max*100).toFixed(1)}%"></i>`:''}</div><span class="gap">${info}</span></div><div class="l num">${e?esc(r1(e)):'–'}<small>${T.effU}</small></div><button type="button" data-edit="${esc(r.id)}" aria-label="${esc(fmt(r.date))} 기록 수정">수정</button><button type="button" class="x" data-del="${esc(r.id)}" aria-label="${esc(fmt(r.date))} 기록 삭제">×</button></li>`}).join('');
+  $('legend').hidden=vals.length<2;
+  $('listNote').textContent=n?`최근 순 · ${n}건`:'최근 순';
+  if(n){
+    const d=dayDiff(list[0].date,today());
+    $('days').textContent=d<=0?'오늘':d;
+    $('daysUnit').textContent=d<=0?'':'일';
+    $('lastDate').textContent=`${fmtY(list[0].date)} · ${r1(+list[0].liters)}${T.q} ${T.act}`;
+  }else{$('days').textContent='–';$('daysUnit').textContent='일';$('lastDate').textContent=`아직 기록이 없어요. 첫 ${T.act}을 기록해 보세요.`}
+  let avg=null;
+  if(n>1){avg=dayDiff(list[n-1].date,list[0].date)/(n-1)}
+  const since=n?Math.max(0,dayDiff(list[0].date,today())):0;
+  let ratio=0;
+  if(avg&&avg>0){ratio=Math.min(1.08,since/avg);
+    const left=Math.round(avg-since);
+    $('gaugeNote').textContent=left>0?`평균 주기(${r1(avg)}일)까지 약 ${left}일 남았어요`:left===0?`오늘쯤 ${T.act}할 때예요`:`평균 주기보다 ${-left}일 지났어요`;
+  }else $('gaugeNote').textContent=`${T.act}을 2번 이상 기록하면 평균 주기를 계산해요`;
+  $('needle').style.transform=`rotate(${-90+ratio*180}deg)`;
+  const ym=today().slice(0,7),ml=list.filter(r=>r.date.slice(0,7)===ym);
+  const month=ml.reduce((s,r)=>s+ +r.liters,0);
+  $('sAvg').innerHTML=(avg?esc(r1(avg)):'–')+'<small>일</small>';
+  const monthW=ml.reduce((s,r)=>s+(+r.won>0?+r.won:0),0);
+  $('sMonth').innerHTML=esc(won(monthW))+'<small>원</small>';$('sMonthL').textContent=`${r1(month)} ${T.q} ${T.act} · ${ml.length}회`;
+  const lastR=list.find(r=>eco[r.id]),lastE=lastR?eco[lastR.id]:null;
+  $('sEco').innerHTML=(avgE?esc(r1(avgE)):'–')+`<small>${T.effU}</small>`;
+  $('sLast').innerHTML=(lastE?esc(r1(lastE)):'–')+`<small>${T.effU}</small>`;
+  const tr=$('sTrend');let tip;
+  if(lastE&&avgE&&vals.length>1){const d=r1(lastE-avgE),pct=(lastE-avgE)/avgE*100;tr.className='trend '+(d>0?'up':d<0?'down':'');tr.textContent=d>0?`▲ 평균보다 ${d} 좋아졌어요`:d<0?`▼ 평균보다 ${-d} 떨어졌어요`:'평균과 같아요';
+    tip=`<b>최근 ${T.eff} ${r1(lastE)} ${T.effU}</b> — `+(pct>=3?'지금 운전 습관을 유지하세요.':pct<=-3?T.low:'평균과 비슷해요. '+T.mid)}
+  else{tr.className='trend';tr.textContent=lastE?'기록이 쌓이면 비교해 드려요':`두 번째 ${T.fullW}부터 계산돼요`;
+    tip=lastE?`<b>첫 ${T.eff} ${r1(lastE)} ${T.effU}</b> — 다음 ${T.act}부터 평균과 비교해 드려요.`:`${T.fullW} 때마다 누적 주행거리를 함께 적으면 ${T.eff}와 개선 팁을 보여 드려요.`}
+  $('tip').innerHTML=tip;
+  const lo=list.find(r=>r.odo>0);$('fOdo').placeholder=lo?`지난번 ${Number(lo.odo).toLocaleString('ko-KR')}`:'예: 52300';
+}
+
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(rows))}catch(e){}}
+function loadLocal(){try{const v=JSON.parse(localStorage.getItem(LS)||'[]');if(Array.isArray(v))rows=v}catch(e){}}
+/* 오늘 앞선 버전(gaslog.v1 / gaslog.ev.v1)에 적은 기록 옮겨오기 */
+let pending=[];
+function migrate(){try{
+  for(const [k,ev] of [['gaslog.v1',false],['gaslog.ev.v1',true]]){
+    const raw=localStorage.getItem(k);if(!raw)continue;const o=JSON.parse(raw);
+    if(o&&!o.sample&&Array.isArray(o.recs))o.recs.forEach(r=>{const x={id:'m'+String(r.id),date:r.date,liters:+r.lit,at:Date.now(),odo:+r.odo||0,won:+r.amt||0,full:r.full!==false};if(ev)x.ev=true;if(valid(x)&&!rows.some(y=>y.id===x.id)){rows.push({id:x.id,...clean(x)});pending.push(x)}});
+    localStorage.removeItem(k);
+  }
+  if(pending.length)saveLocal();
+}catch(e){}}
+function toLocal(){if(unsub){try{unsub()}catch(e){}unsub=null}db=null;base=null;const keep=rows;loadLocal();const ids=new Set(rows.map(x=>x.id));keep.forEach(x=>{if(!ids.has(x.id))rows.push(x)});saveLocal();setSync(false,'이 기기에만 저장 중')}
+function setSync(on,txt){$('sync').className=on?'on':'';$('syncText').textContent=txt;synced=on;setFoot()}
+
+function clean(r){const o={date:r.date,liters:r.liters,at:r.at||Date.now()};if(r.odo>0)o.odo=r.odo;if(r.won>0)o.won=r.won;if(r.ev)o.ev=true;if(r.full===false)o.full=false;return o}
+async function put(r){
+  if(db&&base){await db.doc(base+'/'+r.id).set(clean(r))}
+  else{rows=rows.filter(x=>x.id!==r.id).concat({id:r.id,...clean(r)});saveLocal();render()}
+}
+async function del(id){
+  if(db&&base){await db.doc(base+'/'+id).delete()}
+  else{rows=rows.filter(x=>x.id!==id);saveLocal();render()}
+}
+
+for(const [c,f] of [['chips','fLiters'],['wchips','fWon']])$(c).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(f).value=b.dataset.v;$(f).dispatchEvent(new Event('input',{bubbles:true}));$(f).focus()});
+$('fLiters').addEventListener('input',unitP);$('fWon').addEventListener('input',unitP);
+
+function resetForm(){editId=null;$('fLiters').value='';$('fOdo').value='';$('fWon').value='';$('fDate').value=today();$('fFull').checked=true;$('err').textContent='';setFormTitle();unitP()}
+function setMode(m){mode=m;try{localStorage.setItem('gaslog.mode',m)}catch(e){}labels();resetForm();render()}
+$('mGas').addEventListener('click',()=>setMode('gas'));$('mEv').addEventListener('click',()=>setMode('ev'));
+$('cancel').addEventListener('click',resetForm);
+
+$('add').addEventListener('submit',async e=>{
+  e.preventDefault();$('err').textContent='';
+  const date=$('fDate').value,l=parseFloat($('fLiters').value);
+  if(!date){$('err').textContent='날짜를 골라 주세요.';return}
+  if(!(l>0&&l<=T.max)){$('err').textContent=`${T.act}량을 ${T.q}로 입력해 주세요.`;return}
+  const wv=$('fWon').value.trim(),wn=wv===''?null:Math.round(parseFloat(wv));
+  if(wv!==''&&!(wn>=0)){$('err').textContent='금액은 숫자로 입력해 주세요.';return}
+  const ov=$('fOdo').value.trim(),odo=ov===''?null:Math.round(parseFloat(ov));
+  if(ov!==''&&!(odo>=0)){$('err').textContent='주행거리는 숫자로 입력해 주세요.';return}
+  if(odo!==null){const prev=mine().filter(x=>x.id!==editId&&x.odo>0&&x.date<=date).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    if(prev&&odo<=prev.odo){$('err').textContent=`지난 기록(${Number(prev.odo).toLocaleString('ko-KR')} km)보다 커야 해요.`;return}}
+  const old=editId?rows.find(x=>x.id===editId):null;
+  const r={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,7),date,liters:Math.round(l*100)/100,at:old?.at||Date.now()};
+  if(odo!==null)r.odo=odo;if(wn)r.won=wn;if(mode==='ev')r.ev=true;if(!$('fFull').checked)r.full=false;
+  const was=!!editId;
+  $('save').disabled=true;
+  try{await put(r);resetForm();toast(was?`${fmt(date)} 기록을 고쳤어요`:`${fmt(date)} ${r1(r.liters)}${T.q}${r.won?' · '+won(r.won)+'원':''} 저장했어요`,null)}
+  catch(err){if(err&&err.code==='invalid_argument'){toLocal();try{localStorage.setItem('gaslog.local','1')}catch(e){}}rows=rows.filter(x=>x.id!==r.id).concat({id:r.id,...clean(r)});saveLocal();render();resetForm();toast(`${fmt(date)} 이 기기에 저장했어요`,null)}
+  $('save').disabled=false;
+});
+
+$('list').addEventListener('click',async e=>{
+  const ed=e.target.closest('button[data-edit]');
+  if(ed){const r=rows.find(x=>x.id===ed.dataset.edit);if(!r)return;
+    editId=r.id;$('fDate').value=r.date;$('fLiters').value=r.liters;$('fWon').value=r.won||'';$('fOdo').value=r.odo||'';$('fFull').checked=r.full!==false;
+    setFormTitle();unitP();$('add').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const b=e.target.closest('button[data-del]');if(!b)return;
+  const r=rows.find(x=>x.id===b.dataset.del);if(!r)return;
+  lastDeleted={...r};if(editId===r.id)resetForm();
+  try{await del(r.id);toast(`${fmt(r.date)} 기록을 지웠어요`,true)}catch(err){toast('삭제하지 못했어요',null)}
+});
+$('undo').addEventListener('click',async()=>{if(lastDeleted){const r=lastDeleted;lastDeleted=null;try{await put(r)}catch(e){}}$('toast').classList.remove('show')});
+
+function toast(msg,undo){$('toastText').textContent=msg;$('undo').style.display=undo?'':'none';$('toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('show'),undo?6000:2500)}
+
+$('bCopy').addEventListener('click',async()=>{const code=JSON.stringify(rows.filter(valid).map(r=>({id:r.id,...clean(r)})));$('bTxt').value=code;try{await navigator.clipboard.writeText(code);$('bMsg').textContent='복사했어요. 메모장 등에 보관하세요.'}catch(e){$('bMsg').textContent='아래 코드를 길게 눌러 복사하세요.'}});
+$('bLoad').addEventListener('click',async()=>{
+  let a;try{a=JSON.parse($('bTxt').value);if(!Array.isArray(a))throw 0}catch(e){$('bMsg').textContent='코드가 올바르지 않아요.';return}
+  const list=a.filter(valid).map(r=>({...r,id:String(r.id||Date.now().toString(36)+Math.random().toString(36).slice(2,7)),liters:+r.liters,odo:+r.odo||0,won:+r.won||0}));
+  try{for(const r of list)await put(r);$('bMsg').textContent=list.length+'건을 복원했어요.'}catch(e){$('bMsg').textContent='일부 기록을 복원하지 못했어요.'}
+});
+
+
+
+const FS=['xs','s','m','l','xl'],FSL={xs:'아주 작게',s:'더 작게',m:'원래대로',l:'조금 더 크게',xl:'아주 크게'};
+let fsI=Math.max(0,FS.indexOf(document.documentElement.dataset.fs||'m'));
+function setFs(i){fsI=Math.min(4,Math.max(0,i));const f=FS[fsI];if(f==='m')delete document.documentElement.dataset.fs;else document.documentElement.dataset.fs=f;try{localStorage.setItem('gaslog.fs',f)}catch(e){}$('fsLbl').textContent=FSL[f];document.querySelectorAll('#fsLv i').forEach((x,k)=>x.classList.toggle('on',k===fsI));$('fsMinus').disabled=fsI===0;$('fsPlus').disabled=fsI===4}
+setFs(fsI);
+$('fsMinus').addEventListener('click',()=>setFs(fsI-1));$('fsPlus').addEventListener('click',()=>setFs(fsI+1));
+loadLocal();migrate();labels();setFormTitle();unitP();render();
+setInterval(render,60000);
+
+setSync(false,'이 기기에 저장됨');
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
