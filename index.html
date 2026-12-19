@@ -48,7 +48,11 @@ header.band{padding-block:20px 0;background:linear-gradient(180deg,#14171c,var(-
 .mode{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
 .mode button{border:0;background:none;border-radius:999px;height:36px;padding:0 14px;font-size:calc(14px*var(--fs));font-weight:700;color:var(--mute);cursor:pointer;white-space:nowrap}
 .mode button[aria-pressed=true]{background:var(--acc);color:#fff}
-.fsbar{max-width:1240px;margin:0 auto 8px;display:flex;justify-content:flex-end}
+.fsbar{max-width:1240px;margin:0 auto 8px;display:flex;justify-content:flex-end;gap:8px}
+.snd{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer;padding:0}
+.snd svg{width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.snd .spk{fill:var(--mute)}
+.snd[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}.snd[aria-pressed=true] svg{stroke:#fff}.snd[aria-pressed=true] .spk{fill:#fff}
 .fs{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
 .fs button{width:36px;height:36px;border-radius:50%;border:0;background:var(--sup);cursor:pointer;display:grid;place-items:center;padding:0}
 .fs button svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
@@ -62,7 +66,7 @@ header.band{padding-block:20px 0;background:linear-gradient(180deg,#14171c,var(-
 @media(max-width:520px){.side{width:100%;align-items:stretch}.mode button{flex:1}#sync{justify-content:flex-end}}
 </style>
 <header class="band">
-  <div class="fsbar"><div class="fs" role="group" aria-label="글자 크기" id="fsBox"><button type="button" id="fsMinus" aria-label="글자 작게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button><span class="trk" id="fsLv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><output id="fsLbl" class="sr" aria-live="polite">원래대로</output><button type="button" id="fsPlus" aria-label="글자 크게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button></div></div>
+  <div class="fsbar"><button type="button" class="snd" id="sndBtn" aria-pressed="false" aria-label="시동 소리 켜기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z" class="spk"/><path id="sndWave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.2 5.5a6.3 6.3 0 0 1 0 9"/><path id="sndX" d="M13 8l4 4M17 8l-4 4"/></svg></button><div class="fs" role="group" aria-label="글자 크기" id="fsBox"><button type="button" id="fsMinus" aria-label="글자 작게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button><span class="trk" id="fsLv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><output id="fsLbl" class="sr" aria-live="polite">원래대로</output><button type="button" id="fsPlus" aria-label="글자 크게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button></div></div>
   <div class="wrap top">
     <div class="brand">
       <svg viewBox="0 0 34 34" aria-hidden="true" id="logo"><rect x="5" y="4" width="16" height="26" rx="3" fill="var(--acc)"/><rect x="8" y="8" width="10" height="7" rx="1.5" fill="#0d0f12"/><path d="M21 12h4l3 4v10a2 2 0 0 1-4 0v-6h-3" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -87,7 +91,8 @@ header.band{padding-block:20px 0;background:linear-gradient(180deg,#14171c,var(-
 #lastDate{color:var(--mute);margin:6px 0 0;font-size:calc(14px*var(--fs))}
 .gauge{width:100%;max-width:340px;align-self:flex-end;margin-top:12px}
 .gauge text{font-family:"Noto Sans KR",sans-serif;fill:var(--mute);font-size:9px}
-#needle{transition:transform .8s cubic-bezier(.2,.9,.3,1.2);transform-origin:100px 100px}
+#needle{transform:rotate(-90deg);transform-origin:100px 100px}
+#ign{cursor:pointer;outline:none}#ign .knob{transform-origin:100px 100px;transition:transform .12s}#ign:active .knob{transform:scale(.8)}#ign:focus-visible circle:nth-child(2){stroke-opacity:1;stroke-width:2.5}
 #gaugeNote{font-size:calc(13px*var(--fs));color:var(--mute);text-align:right;margin:2px 0 0}
 
 form#add{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:16px}
@@ -120,14 +125,14 @@ form#add h2{margin:0;font-size:calc(17px*var(--fs));font-weight:700}
         <p class="big num"><b id="days">–</b><span id="daysUnit">일</span></p>
         <p id="lastDate"></p>
       </div>
-      <svg class="gauge" viewBox="0 0 200 118" role="img" aria-label="평균 주기 대비 경과 게이지">
+      <svg class="gauge" viewBox="0 0 200 118" role="group" aria-label="평균 주기 대비 경과 게이지">
         <defs><linearGradient id="arcg" x1="0" x2="1"><stop offset="0" stop-color="#3a414b"/><stop offset=".7" stop-color="#ff8a5c"/><stop offset="1" stop-color="#ff3d2e"/></linearGradient></defs>
         <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#22272e" stroke-width="14" stroke-linecap="round"/>
         <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#arcg)" stroke-width="5" stroke-linecap="round"/>
         <g id="ticks"></g>
         <text x="16" y="115">0</text><text x="92" y="16">½</text><text x="170" y="115">평균</text>
         <g id="needle"><path d="M100 100 L100 30" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>
-        <circle cx="100" cy="100" r="8" fill="var(--acc)"/><circle cx="100" cy="100" r="3" fill="#0d0f12"/>
+        <g id="ign" role="button" tabindex="0" aria-label="시동 걸기"><circle cx="100" cy="100" r="22" fill="transparent"/><circle cx="100" cy="100" r="14" fill="none" stroke="var(--acc)" stroke-opacity=".35" stroke-width="1.5"/><g class="knob"><circle cx="100" cy="100" r="9" fill="var(--acc)"/><circle cx="100" cy="100" r="3" fill="#0d0f12"/></g></g>
       </svg>
       <p id="gaugeNote"></p>
     </div>
@@ -261,6 +266,7 @@ const M={
   foot:'완충할 때 주행거리를 함께 적으면 전비가 정확해요'}
 };
 
+let needleTo=-90,introDone=false,introT=0,hiddenAt=0;
 let unsub=null,rows=[],db=null,base=null,LS='fuel-log-v1',lastDeleted=null,toastT=0,editId=null,synced=false;
 let mode='gas';try{if(localStorage.getItem('gaslog.mode')==='ev')mode='ev'}catch(e){}
 let T=M[mode];
@@ -340,7 +346,7 @@ function render(){
     const left=Math.round(avg-since);
     $('gaugeNote').textContent=left>0?`평균 주기(${r1(avg)}일)까지 약 ${left}일 남았어요`:left===0?`오늘쯤 ${T.act}할 때예요`:`평균 주기보다 ${-left}일 지났어요`;
   }else $('gaugeNote').textContent=`${T.act}을 2번 이상 기록하면 평균 주기를 계산해요`;
-  $('needle').style.transform=`rotate(${-90+ratio*180}deg)`;
+  needleTo=-90+ratio*180;if(introDone)setNeedle(needleTo,'transform .8s cubic-bezier(.2,.9,.3,1.2)');
   const ym=today().slice(0,7),ml=list.filter(r=>r.date.slice(0,7)===ym);
   const month=ml.reduce((s,r)=>s+ +r.liters,0);
   $('sAvg').innerHTML=(avg?esc(r1(avg)):'–')+'<small>일</small>';
@@ -407,7 +413,7 @@ $('add').addEventListener('submit',async e=>{
   if(odo!==null)r.odo=odo;if(wn)r.won=wn;if(mode==='ev')r.ev=true;if(!$('fFull').checked)r.full=false;
   const was=!!editId;
   $('save').disabled=true;
-  try{await put(r);resetForm();toast(was?`${fmt(date)} 기록을 고쳤어요`:`${fmt(date)} ${r1(r.liters)}${T.q}${r.won?' · '+won(r.won)+'원':''} 저장했어요`,null)}
+  try{await put(r);if(soundOn)engine('blip');resetForm();toast(was?`${fmt(date)} 기록을 고쳤어요`:`${fmt(date)} ${r1(r.liters)}${T.q}${r.won?' · '+won(r.won)+'원':''} 저장했어요`,null)}
   catch(err){if(err&&err.code==='invalid_argument'){toLocal();try{localStorage.setItem('gaslog.local','1')}catch(e){}}rows=rows.filter(x=>x.id!==r.id).concat({id:r.id,...clean(r)});saveLocal();render();resetForm();toast(`${fmt(date)} 이 기기에 저장했어요`,null)}
   $('save').disabled=false;
 });
@@ -442,6 +448,65 @@ setFs(fsI);
 $('fsMinus').addEventListener('click',()=>setFs(fsI-1));$('fsPlus').addEventListener('click',()=>setFs(fsI+1));
 loadLocal();migrate();labels();setFormTitle();unitP();render();
 setInterval(render,60000);
+/* 시동 효과: 앱을 열 때마다 바늘이 끝까지 올라갔다가 현재 값으로 돌아와요 */
+function setNeedle(d,t){const n=$('needle');n.style.transition=t;n.style.transform=`rotate(${d}deg)`}
+function intro(delay=0){
+  clearTimeout(introT);introDone=false;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){introDone=true;setNeedle(needleTo,'none');return}
+  setNeedle(-90,'none');
+  introT=setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    setNeedle(90,'transform .45s cubic-bezier(.3,.6,.3,1)');
+    introT=setTimeout(()=>{introDone=true;setNeedle(needleTo,'transform .9s cubic-bezier(.2,.9,.3,1.2)')},delay?520:800);
+  })),delay);
+}
+intro();
+/* 시동 소리: 녹음 파일 없이 휴대폰 안에서 직접 만들어요 */
+let AC=null,soundOn=false,soundHint=false;
+try{soundOn=localStorage.getItem('gaslog.sound')==='1'}catch(e){}
+function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}try{if(AC.state==='suspended')AC.resume().catch(()=>{})}catch(e){}return AC}
+function engine(kind){
+  const a=ac();if(!a)return;const t=a.currentTime+.03,start=kind==='start';
+  const out=a.createGain();out.gain.setValueAtTime(.0001,t);out.connect(a.destination);
+  const lp=a.createBiquadFilter();lp.type='lowpass';lp.Q.value=3;lp.connect(out);
+  const ws=a.createWaveShaper(),cv=new Float32Array(512);for(let i=0;i<512;i++){const x=i/256-1;cv[i]=Math.tanh(3.5*x)}ws.curve=cv;ws.connect(lp);
+  const pulse=a.createGain();pulse.gain.value=.55;pulse.connect(ws);
+  const o1=a.createOscillator(),o2=a.createOscillator(),lfo=a.createOscillator(),lg=a.createGain(),g2=a.createGain();
+  o1.type='sawtooth';o2.type='square';lfo.type='square';lg.gain.value=.45;g2.gain.value=.45;
+  o1.connect(pulse);o2.connect(g2);g2.connect(pulse);lfo.connect(lg);lg.connect(pulse.gain);
+  const f=(v,at,lin)=>{for(const [p,m] of [[o1.frequency,1],[o2.frequency,1.013],[lfo.frequency,.5]]){lin?p.linearRampToValueAtTime(v*m,at):p.setValueAtTime(v*m,at)}};
+  let e0=t,end;
+  if(start){
+    /* 스타터 모터 돌아가는 소리 */
+    const len=.75,buf=a.createBuffer(1,Math.ceil(a.sampleRate*len),a.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const nz=a.createBufferSource();nz.buffer=buf;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=260;bp.Q.value=1.2;
+    const cg=a.createGain(),cl=a.createOscillator(),clg=a.createGain();cl.type='square';cl.frequency.value=9;clg.gain.value=.22;cg.gain.value=.3;
+    cl.connect(clg);clg.connect(cg.gain);nz.connect(bp);bp.connect(cg);cg.connect(a.destination);
+    cg.gain.setValueAtTime(.3,t);cg.gain.linearRampToValueAtTime(.0001,t+len);
+    nz.start(t);nz.stop(t+len);cl.start(t);cl.stop(t+len);
+    e0=t+.6;
+    f(24,e0);f(78,e0+.32,1);f(34,e0+1,1);f(31,e0+2.2,1);
+    lp.frequency.setValueAtTime(350,e0);lp.frequency.linearRampToValueAtTime(1700,e0+.32);lp.frequency.linearRampToValueAtTime(650,e0+1);
+    out.gain.setValueAtTime(.0001,e0);out.gain.exponentialRampToValueAtTime(.55,e0+.08);out.gain.setValueAtTime(.55,e0+.4);
+    out.gain.linearRampToValueAtTime(.32,e0+1);end=e0+2.3;out.gain.exponentialRampToValueAtTime(.0001,end);
+  }else{
+    f(32,e0);f(84,e0+.16,1);f(34,e0+.55,1);
+    lp.frequency.setValueAtTime(500,e0);lp.frequency.linearRampToValueAtTime(1800,e0+.16);lp.frequency.linearRampToValueAtTime(600,e0+.55);
+    out.gain.exponentialRampToValueAtTime(.38,e0+.05);end=e0+.85;out.gain.exponentialRampToValueAtTime(.0001,end);
+  }
+  for(const o of [o1,o2,lfo]){o.start(e0);o.stop(end+.05)}
+}
+function showSound(){const b=$('sndBtn');b.setAttribute('aria-pressed',soundOn);b.setAttribute('aria-label',soundOn?'시동 소리 끄기':'시동 소리 켜기');$('sndWave').style.display=soundOn?'':'none';$('sndX').style.display=soundOn?'none':''}
+$('sndBtn').addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('gaslog.sound',soundOn?'1':'0')}catch(e){}showSound();if(soundOn)engine('blip')});
+showSound();
+function ignite(){
+  if(soundOn){engine('start');intro(560)}
+  else{intro(0);if(!soundHint){soundHint=true;toast('오른쪽 위 스피커를 켜면 시동 소리가 나요',null)}}
+}
+$('ign').addEventListener('click',ignite);
+$('ign').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ignite()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>30000)intro()});
+addEventListener('pageshow',e=>{if(e.persisted)intro()});
 
 setSync(false,'이 기기에 저장됨');
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
