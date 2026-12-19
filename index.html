@@ -93,6 +93,10 @@ header.band{padding-block:20px 0;background:linear-gradient(180deg,#14171c,var(-
 .gauge text{font-family:"Noto Sans KR",sans-serif;fill:var(--mute);font-size:9px}
 #needle{transform:rotate(-90deg);transform-origin:100px 100px}
 #ign{cursor:pointer;outline:none}#ign .knob{transform-origin:100px 100px;transition:transform .12s}#ign:active .knob{transform:scale(.8)}#ign:focus-visible circle:nth-child(2){stroke-opacity:1;stroke-width:2.5}
+.igntip{align-self:flex-end;word-break:keep-all;line-height:1.45;margin:14px 0 -4px;font-size:calc(13px*var(--fs));color:var(--mute);text-align:right;position:relative;z-index:1}
+.igntip b{color:var(--acc2);font-weight:900}
+.igntip i{display:inline-block;font-style:normal;color:var(--acc);animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
 #gaugeNote{font-size:calc(13px*var(--fs));color:var(--mute);text-align:right;margin:2px 0 0}
 
 form#add{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:16px}
@@ -125,6 +129,7 @@ form#add h2{margin:0;font-size:calc(17px*var(--fs));font-weight:700}
         <p class="big num"><b id="days">–</b><span id="daysUnit">일</span></p>
         <p id="lastDate"></p>
       </div>
+      <p class="igntip" id="ignTip"></p>
       <svg class="gauge" viewBox="0 0 200 118" role="group" aria-label="평균 주기 대비 경과 게이지">
         <defs><linearGradient id="arcg" x1="0" x2="1"><stop offset="0" stop-color="#3a414b"/><stop offset=".7" stop-color="#ff8a5c"/><stop offset="1" stop-color="#ff3d2e"/></linearGradient></defs>
         <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#22272e" stroke-width="14" stroke-linecap="round"/>
@@ -293,6 +298,7 @@ function labels(){
   $('wchips').innerHTML=T.wChips.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('');
   $('lEco').textContent='평균 '+T.eff;$('lLast').textContent='최근 '+T.eff;$('lAvg').textContent='평균 '+T.act+' 주기';$('lMonth').textContent='이번 달 '+T.act+'비';
   $('diary').textContent=T.diary;
+  $('ignTip').innerHTML=mode==='ev'?'속도계 가운데 빨간 버튼을 <b>톡!</b> 누르면 <b>위이잉~</b> 모터가 깨어나요 <i>↓</i>':'속도계 가운데 빨간 버튼을 <b>톡!</b> 누르면 <b>부릉부릉</b> 시동이 걸려요 <i>↓</i>';
   $('emptyT').textContent=(mode==='ev'?'충전한 뒤':'가득 채운 뒤')+' 날짜·'+T.act+'량·금액·주행거리를 적고 ‘기록 저장’을 누르세요. 두 번째 '+T.fullW+'부터 '+T.eff+'가 나와요.';
   $('logo').style.display='';
   setFoot();
@@ -394,7 +400,7 @@ $('fLiters').addEventListener('input',unitP);$('fWon').addEventListener('input',
 
 function resetForm(){editId=null;$('fLiters').value='';$('fOdo').value='';$('fWon').value='';$('fDate').value=today();$('fFull').checked=true;$('err').textContent='';setFormTitle();unitP()}
 function setMode(m){mode=m;try{localStorage.setItem('gaslog.mode',m)}catch(e){}labels();resetForm();render()}
-$('mGas').addEventListener('click',()=>setMode('gas'));$('mEv').addEventListener('click',()=>setMode('ev'));
+$('mGas').addEventListener('click',()=>{setMode('gas');ignite()});$('mEv').addEventListener('click',()=>{setMode('ev');ignite()});
 $('cancel').addEventListener('click',resetForm);
 
 $('add').addEventListener('submit',async e=>{
@@ -413,7 +419,7 @@ $('add').addEventListener('submit',async e=>{
   if(odo!==null)r.odo=odo;if(wn)r.won=wn;if(mode==='ev')r.ev=true;if(!$('fFull').checked)r.full=false;
   const was=!!editId;
   $('save').disabled=true;
-  try{await put(r);if(soundOn)engine('blip');resetForm();toast(was?`${fmt(date)} 기록을 고쳤어요`:`${fmt(date)} ${r1(r.liters)}${T.q}${r.won?' · '+won(r.won)+'원':''} 저장했어요`,null)}
+  try{await put(r);if(soundOn)engine(mode==='ev'?'ev':'blip');resetForm();toast(was?`${fmt(date)} 기록을 고쳤어요`:`${fmt(date)} ${r1(r.liters)}${T.q}${r.won?' · '+won(r.won)+'원':''} 저장했어요`,null)}
   catch(err){if(err&&err.code==='invalid_argument'){toLocal();try{localStorage.setItem('gaslog.local','1')}catch(e){}}rows=rows.filter(x=>x.id!==r.id).concat({id:r.id,...clean(r)});saveLocal();render();resetForm();toast(`${fmt(date)} 이 기기에 저장했어요`,null)}
   $('save').disabled=false;
 });
@@ -466,6 +472,19 @@ try{soundOn=localStorage.getItem('gaslog.sound')==='1'}catch(e){}
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}try{if(AC.state==='suspended')AC.resume().catch(()=>{})}catch(e){}return AC}
 function engine(kind){
   const a=ac();if(!a)return;const t=a.currentTime+.03,start=kind==='start';
+  if(kind==='ev'){
+    /* 전기차: 띠링 + 위이잉 모터 소리 */
+    const out=a.createGain();out.connect(a.destination);out.gain.setValueAtTime(.0001,t);
+    [[880,0],[1320,.13]].forEach(([fq,dt])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=fq;o.connect(g);g.connect(a.destination);
+      g.gain.setValueAtTime(.0001,t+dt);g.gain.exponentialRampToValueAtTime(.18,t+dt+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dt+.35);o.start(t+dt);o.stop(t+dt+.4)});
+    const m0=t+.3,o1=a.createOscillator(),o2=a.createOscillator(),g2=a.createGain(),vib=a.createOscillator(),vg=a.createGain();
+    o1.type='sine';o2.type='triangle';g2.gain.value=.25;vib.frequency.value=7;vg.gain.value=5;
+    vib.connect(vg);vg.connect(o1.frequency);vg.connect(o2.frequency);o1.connect(out);o2.connect(g2);g2.connect(out);
+    for(const [p,m] of [[o1.frequency,1],[o2.frequency,1.5]]){p.setValueAtTime(170*m,m0);p.exponentialRampToValueAtTime(1150*m,m0+.85);p.exponentialRampToValueAtTime(560*m,m0+1.5)}
+    out.gain.setValueAtTime(.0001,m0);out.gain.exponentialRampToValueAtTime(.3,m0+.12);out.gain.setValueAtTime(.3,m0+.9);out.gain.exponentialRampToValueAtTime(.0001,m0+1.7);
+    for(const o of [o1,o2,vib]){o.start(m0);o.stop(m0+1.75)}
+    return;
+  }
   const out=a.createGain();out.gain.setValueAtTime(.0001,t);out.connect(a.destination);
   const lp=a.createBiquadFilter();lp.type='lowpass';lp.Q.value=3;lp.connect(out);
   const ws=a.createWaveShaper(),cv=new Float32Array(512);for(let i=0;i<512;i++){const x=i/256-1;cv[i]=Math.tanh(3.5*x)}ws.curve=cv;ws.connect(lp);
@@ -500,7 +519,7 @@ function showSound(){const b=$('sndBtn');b.setAttribute('aria-pressed',soundOn);
 $('sndBtn').addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('gaslog.sound',soundOn?'1':'0')}catch(e){}showSound();if(soundOn)engine('blip')});
 showSound();
 function ignite(){
-  if(soundOn){engine('start');intro(560)}
+  if(soundOn){if(mode==='ev'){engine('ev');intro(300)}else{engine('start');intro(560)}}
   else{intro(0);if(!soundHint){soundHint=true;toast('오른쪽 위 스피커를 켜면 시동 소리가 나요',null)}}
 }
 $('ign').addEventListener('click',ignite);
