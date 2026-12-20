@@ -45,6 +45,12 @@ button,input,textarea{font:inherit;color:inherit}
 .mini{flex:none;width:58px;height:40px;padding:2px;border:0;background:none;cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}
 .mini svg{width:100%;height:100%;display:block}
 .mini:active svg{transform:scale(.92)}
+.mtip{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;line-height:1.1;background:var(--panel);border:1px solid #4a2320;border-radius:10px;padding:4px 8px;margin-left:4px;cursor:pointer;animation:nudge 1.6s ease-in-out infinite}
+.mtip::before{content:"";position:absolute;left:-6px;top:50%;margin-top:-5px;border:5px solid transparent;border-left:0;border-right:6px solid #4a2320}
+.mtip small{font-size:10px;color:var(--mute)}
+.mtip b{font-size:13px;font-weight:900;color:var(--acc2);white-space:nowrap}
+@keyframes nudge{50%{transform:translateX(-3px)}}
+@media(max-width:350px){.mtip{padding:3px 6px}.mtip b{font-size:12px}}
 #needle2{transform:rotate(-90deg);transform-origin:100px 100px}
 .r2 .mode{flex:1}
 .r2 .mode{min-width:0}
@@ -92,13 +98,13 @@ html{scroll-padding-top:170px}
       <svg viewBox="0 0 34 34" aria-hidden="true" id="logo"><rect x="5" y="4" width="16" height="26" rx="3" fill="var(--acc)"/><rect x="8" y="8" width="10" height="7" rx="1.5" fill="#0d0f12"/><path d="M21 12h4l3 4v10a2 2 0 0 1-4 0v-6h-3" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h1><span class="en">GasLog</span> <span class="ko">가스로그</span></h1>
       <button type="button" class="mini" id="miniG" aria-label="시동 걸기"><svg viewBox="0 0 200 118" aria-hidden="true"><defs><linearGradient id="arcg2" x1="0" x2="1"><stop offset="0" stop-color="#3a414b"/><stop offset=".7" stop-color="#ff8a5c"/><stop offset="1" stop-color="#ff3d2e"/></linearGradient></defs><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#22272e" stroke-width="20" stroke-linecap="round"/><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#arcg2)" stroke-width="9" stroke-linecap="round"/><g id="needle2"><path d="M100 100 L100 30" stroke="#fff" stroke-width="8" stroke-linecap="round"/></g><circle cx="100" cy="100" r="15" fill="var(--acc)"/><circle cx="100" cy="100" r="5" fill="#0d0f12"/></svg></button>
+      <span class="mtip" id="miniTip" aria-hidden="true"><small>누르면</small><b id="miniTipB">부르릉!</b></span>
     </div>
   </div>
   <div class="r2">
     <div class="mode" role="group" aria-label="차량 종류"><button type="button" id="mGas" aria-pressed="true">휘발유·경유</button><button type="button" id="mEv" aria-pressed="false">전기차</button></div>
     
   </div>
-  <p class="igntip" id="ignTip"></p>
 </div></header>
 
 <style>
@@ -316,7 +322,8 @@ function labels(){
   $('wchips').innerHTML=T.wChips.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('');
   $('lEco').textContent='평균 '+T.eff;$('lLast').textContent='최근 '+T.eff;$('lAvg').textContent='평균 '+T.act+' 주기';$('lMonth').textContent='이번 달 '+T.act+'비';
   $('diary').textContent=T.diary;
-  $('ignTip').innerHTML=mode==='ev'?'<i>↑</i> 속도계를 <b>톡!</b> 누르면 <b>위이잉~</b>':'<i>↑</i> 속도계를 <b>톡!</b> 누르면 <b>부르릉~</b>';
+  $('miniTipB').textContent=mode==='ev'?'위이잉!':'부르릉!';
+  if($('ignTip'))$('ignTip').innerHTML=mode==='ev'?'<i>↑</i> 속도계를 <b>톡!</b> 누르면 <b>위이잉~</b>':'<i>↑</i> 속도계를 <b>톡!</b> 누르면 <b>부르릉~</b>';
   $('emptyT').textContent=(mode==='ev'?'충전한 뒤':'가득 채운 뒤')+' 날짜·'+T.act+'량·금액·주행거리를 적고 ‘기록 저장’을 누르세요. 두 번째 '+T.fullW+'부터 '+T.eff+'가 나와요.';
   $('logo').style.display='';
   setFoot();
@@ -566,7 +573,7 @@ function ignite(){
   if(soundOn){if(mode==='ev'){engine('ev');intro(300)}else{engine('start');intro(560)}}
   else{intro(0);if(!soundHint){soundHint=true;toast('오른쪽 위 스피커를 켜면 시동 소리가 나요',null)}}
 }
-$('ign').addEventListener('click',ignite);$('miniG').addEventListener('click',ignite);
+$('ign').addEventListener('click',ignite);$('miniG').addEventListener('click',ignite);$('miniTip').addEventListener('click',ignite);
 $('ign').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ignite()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>30000)intro()});
 addEventListener('pageshow',e=>{if(e.persisted)intro()});
