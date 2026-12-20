@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;1,700;1,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0d0f12;--panel:#161a1f;--line:#262b33;--ink:#f3f4f6;--mute:#8d949e;--acc:#ff3d2e;--acc2:#ff6a4d;--sup:#2a3038;--fs:1}
-:root[data-fs="xs"]{--fs:.76}:root[data-fs="s"]{--fs:.88}:root[data-fs="l"]{--fs:1.15}:root[data-fs="xl"]{--fs:1.32}
+:root[data-fs="xxs"]{--fs:.66}:root[data-fs="xs"]{--fs:.76}:root[data-fs="s"]{--fs:.88}:root[data-fs="l"]{--fs:1.15}:root[data-fs="xl"]{--fs:1.32}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:calc(15px*var(--fs))/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -33,22 +33,29 @@ button,input,textarea{font:inherit;color:inherit}
 <body>
 
 <style>
-header.band{padding-block:20px 0;background:linear-gradient(180deg,#14171c,var(--bg))}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px}
-.brand svg{width:clamp(40px,6vw,60px);height:clamp(40px,6vw,60px)}
-.brand h1{margin:0;font-size:calc(clamp(34px,7vw,60px)*var(--fs));line-height:1;font-weight:900;letter-spacing:-.03em}
-.brand h1{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 .3em}
-.brand .en{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:800;font-size:calc(1.35em*var(--fs));color:var(--acc);letter-spacing:-.01em;padding-right:.08em}
-.brand .ko{font-size:calc(.5em*var(--fs));font-weight:700;color:var(--ink)}
-.side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#hdr{position:sticky;top:0;z-index:10;background:rgba(13,15,18,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px max(5vw,16px) 8px}
+.hin{max-width:1240px;margin:0 auto;display:grid;gap:8px}
+.r1,.r2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand{min-width:0}
+.brand>svg{width:clamp(28px,5vw,44px);height:clamp(28px,5vw,44px);flex:none}
+.brand h1{margin:0;flex:none;line-height:1;font-weight:900;letter-spacing:-.03em;display:flex;flex-direction:column;white-space:nowrap}
+.brand .en{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:800;font-size:clamp(34px,8vw,52px);line-height:.95;color:var(--acc);letter-spacing:-.01em;padding-right:.08em}
+.brand .ko{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.35em;margin-top:2px;padding-left:2px}
+.mini{flex:none;width:58px;height:40px;padding:2px;border:0;background:none;cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}
+.mini svg{width:100%;height:100%;display:block}
+.mini:active svg{transform:scale(.92)}
+#needle2{transform:rotate(-90deg);transform-origin:100px 100px}
+.r2 .mode{flex:1}
+.r2 .mode{min-width:0}
+.r2 .mode button{flex:1;min-width:0;padding:0 6px;font-size:12.5px;font-weight:600;height:32px;overflow:hidden;text-overflow:ellipsis}
+.r1 .fs{flex:none}
 #sync{font-size:calc(13px*var(--fs));color:var(--mute);display:flex;align-items:center;gap:6px}
 #sync i{width:8px;height:8px;border-radius:50%;background:var(--mute);display:inline-block}
 #sync.on i{background:#3ddc84}
 .mode{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
 .mode button{border:0;background:none;border-radius:999px;height:36px;padding:0 14px;font-size:calc(14px*var(--fs));font-weight:700;color:var(--mute);cursor:pointer;white-space:nowrap}
 .mode button[aria-pressed=true]{background:var(--acc);color:#fff}
-.fsbar{max-width:1240px;margin:0 auto 8px;display:flex;justify-content:flex-end;gap:8px}
 .snd{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer;padding:0}
 .snd svg{width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .snd .spk{fill:var(--mute)}
@@ -57,27 +64,42 @@ header.band{padding-block:20px 0;background:linear-gradient(180deg,#14171c,var(-
 .fs button{width:36px;height:36px;border-radius:50%;border:0;background:var(--sup);cursor:pointer;display:grid;place-items:center;padding:0}
 .fs button svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
 .fs button:disabled{opacity:.3;cursor:default}
+.fs button{color:var(--ink);gap:0;display:flex;align-items:center;justify-content:center;line-height:1;font-family:"Noto Sans KR",sans-serif}
+.fs .ga{font-weight:900}.fs .ga.s{font-size:11px}.fs .ga.l{font-size:16px}
+.fs .pm{font-size:12px;font-weight:900;color:var(--acc2);margin-left:1px;align-self:flex-start;margin-top:8px}
 .fs button:not(:disabled):hover{background:var(--acc)}
 .trk{position:relative;display:flex;align-items:center;justify-content:space-between;width:72px;height:16px;margin:0 4px}
 .trk::before{content:"";position:absolute;left:3px;right:3px;top:50%;height:2px;margin-top:-1px;background:#3a414b;border-radius:1px}
 .trk i{position:relative;width:6px;height:6px;border-radius:50%;background:#5a626d;transition:transform .2s,background .2s}
 .trk i.on{background:var(--acc);transform:scale(2.2);box-shadow:0 0 0 1.5px var(--panel)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:520px){.side{width:100%;align-items:stretch}.mode button{flex:1}#sync{justify-content:flex-end}}
+.snd{width:44px;height:44px;flex:none}
+.r0{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.r0 .fs{flex:none}
+.trk{width:84px}
+@media(max-width:350px){.mini{width:48px}.brand{gap:6px}}
+.igntip{margin:0;word-break:keep-all;line-height:1.45;font-size:calc(13px*var(--fs));color:var(--mute)}
+.igntip b{color:var(--acc2);font-weight:900;white-space:nowrap}
+.igntip i{display:inline-block;font-style:normal;color:var(--acc);animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+html{scroll-padding-top:170px}
+.syncrow{display:flex;justify-content:flex-end;margin:0 auto 10px}
 </style>
-<header class="band">
-  <div class="fsbar"><button type="button" class="snd" id="sndBtn" aria-pressed="false" aria-label="시동 소리 켜기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z" class="spk"/><path id="sndWave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.2 5.5a6.3 6.3 0 0 1 0 9"/><path id="sndX" d="M13 8l4 4M17 8l-4 4"/></svg></button><div class="fs" role="group" aria-label="글자 크기" id="fsBox"><button type="button" id="fsMinus" aria-label="글자 작게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button><span class="trk" id="fsLv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><output id="fsLbl" class="sr" aria-live="polite">원래대로</output><button type="button" id="fsPlus" aria-label="글자 크게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button></div></div>
-  <div class="wrap top">
+<header id="hdr"><div class="hin">
+  <div class="r0"><button type="button" class="snd" id="sndBtn" aria-pressed="false" aria-label="시동 소리 켜기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z" class="spk"/><path id="sndWave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.2 5.5a6.3 6.3 0 0 1 0 9"/><path id="sndX" d="M13 8l4 4M17 8l-4 4"/></svg></button><div class="fs" role="group" aria-label="글자 크기" id="fsBox"><button type="button" id="fsMinus" aria-label="글자 작게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button><span class="trk" id="fsLv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><output id="fsLbl" class="sr" aria-live="polite">원래대로</output><button type="button" id="fsPlus" aria-label="글자 크게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button></div></div>
+  <div class="r1">
     <div class="brand">
       <svg viewBox="0 0 34 34" aria-hidden="true" id="logo"><rect x="5" y="4" width="16" height="26" rx="3" fill="var(--acc)"/><rect x="8" y="8" width="10" height="7" rx="1.5" fill="#0d0f12"/><path d="M21 12h4l3 4v10a2 2 0 0 1-4 0v-6h-3" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h1><span class="en">GasLog</span> <span class="ko">가스로그</span></h1>
-    </div>
-    <div class="side">
-      <div class="mode" role="group" aria-label="차량 종류"><button type="button" id="mGas" aria-pressed="true">휘발유 · 디젤</button><button type="button" id="mEv" aria-pressed="false">전기차</button></div>
-      <div id="sync"><i></i><span id="syncText">불러오는 중…</span></div>
+      <button type="button" class="mini" id="miniG" aria-label="시동 걸기"><svg viewBox="0 0 200 118" aria-hidden="true"><defs><linearGradient id="arcg2" x1="0" x2="1"><stop offset="0" stop-color="#3a414b"/><stop offset=".7" stop-color="#ff8a5c"/><stop offset="1" stop-color="#ff3d2e"/></linearGradient></defs><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#22272e" stroke-width="20" stroke-linecap="round"/><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#arcg2)" stroke-width="9" stroke-linecap="round"/><g id="needle2"><path d="M100 100 L100 30" stroke="#fff" stroke-width="8" stroke-linecap="round"/></g><circle cx="100" cy="100" r="15" fill="var(--acc)"/><circle cx="100" cy="100" r="5" fill="#0d0f12"/></svg></button>
     </div>
   </div>
-</header>
+  <div class="r2">
+    <div class="mode" role="group" aria-label="차량 종류"><button type="button" id="mGas" aria-pressed="true">휘발유·경유</button><button type="button" id="mEv" aria-pressed="false">전기차</button></div>
+    
+  </div>
+  <p class="igntip" id="ignTip"></p>
+</div></header>
 
 <style>
 .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:stretch}
@@ -93,10 +115,6 @@ header.band{padding-block:20px 0;background:linear-gradient(180deg,#14171c,var(-
 .gauge text{font-family:"Noto Sans KR",sans-serif;fill:var(--mute);font-size:9px}
 #needle{transform:rotate(-90deg);transform-origin:100px 100px}
 #ign{cursor:pointer;outline:none}#ign .knob{transform-origin:100px 100px;transition:transform .12s}#ign:active .knob{transform:scale(.8)}#ign:focus-visible circle:nth-child(2){stroke-opacity:1;stroke-width:2.5}
-.igntip{align-self:flex-end;word-break:keep-all;line-height:1.45;margin:14px 0 -4px;font-size:calc(13px*var(--fs));color:var(--mute);text-align:right;position:relative;z-index:1}
-.igntip b{color:var(--acc2);font-weight:900}
-.igntip i{display:inline-block;font-style:normal;color:var(--acc);animation:bob 1.4s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(3px)}}
 #gaugeNote{font-size:calc(13px*var(--fs));color:var(--mute);text-align:right;margin:2px 0 0}
 
 form#add{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:16px}
@@ -121,7 +139,8 @@ form#add h2{margin:0;font-size:calc(17px*var(--fs));font-weight:700}
 #cancel{height:52px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--mute);padding:0 18px;cursor:pointer;white-space:nowrap}
 #err{color:var(--acc2);font-size:calc(14px*var(--fs));margin:-6px 0 0;min-height:1em}
 </style>
-<section class="band" style="padding-top:20px">
+<section class="band" style="padding-top:14px">
+  <div class="wrap syncrow"><div id="sync"><i></i><span id="syncText">불러오는 중…</span></div></div>
   <div class="wrap hero">
     <div class="dash">
       <div>
@@ -129,7 +148,6 @@ form#add h2{margin:0;font-size:calc(17px*var(--fs));font-weight:700}
         <p class="big num"><b id="days">–</b><span id="daysUnit">일</span></p>
         <p id="lastDate"></p>
       </div>
-      <p class="igntip" id="ignTip"></p>
       <svg class="gauge" viewBox="0 0 200 118" role="group" aria-label="평균 주기 대비 경과 게이지">
         <defs><linearGradient id="arcg" x1="0" x2="1"><stop offset="0" stop-color="#3a414b"/><stop offset=".7" stop-color="#ff8a5c"/><stop offset="1" stop-color="#ff3d2e"/></linearGradient></defs>
         <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#22272e" stroke-width="14" stroke-linecap="round"/>
@@ -238,7 +256,7 @@ footer{color:var(--mute);font-size:calc(13px*var(--fs));text-align:center}
       <div class="bk">
         <div class="row"><button type="button" id="bCopy">백업 코드 복사</button><button type="button" id="bLoad">붙여넣은 코드로 복원</button></div>
         <textarea id="bTxt" aria-label="백업 코드" placeholder="백업 코드를 여기에 붙여넣으세요"></textarea>
-        <span id="bMsg">휘발유·디젤과 전기차 기록이 모두 들어가요.</span>
+        <span id="bMsg">휘발유·경유와 전기차 기록이 모두 들어가요.</span>
       </div>
     </details>
   </div>
@@ -298,7 +316,7 @@ function labels(){
   $('wchips').innerHTML=T.wChips.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('');
   $('lEco').textContent='평균 '+T.eff;$('lLast').textContent='최근 '+T.eff;$('lAvg').textContent='평균 '+T.act+' 주기';$('lMonth').textContent='이번 달 '+T.act+'비';
   $('diary').textContent=T.diary;
-  $('ignTip').innerHTML=mode==='ev'?'속도계 가운데 빨간 버튼을 <b>톡!</b> 누르면 <b>위이잉~</b> 모터가 깨어나요 <i>↓</i>':'속도계 가운데 빨간 버튼을 <b>톡!</b> 누르면 <b>부릉부릉</b> 시동이 걸려요 <i>↓</i>';
+  $('ignTip').innerHTML=mode==='ev'?'<i>↑</i> 속도계를 <b>톡!</b> 누르면 <b>위이잉~</b>':'<i>↑</i> 속도계를 <b>톡!</b> 누르면 <b>부르릉~</b>';
   $('emptyT').textContent=(mode==='ev'?'충전한 뒤':'가득 채운 뒤')+' 날짜·'+T.act+'량·금액·주행거리를 적고 ‘기록 저장’을 누르세요. 두 번째 '+T.fullW+'부터 '+T.eff+'가 나와요.';
   $('logo').style.display='';
   setFoot();
@@ -447,15 +465,15 @@ $('bLoad').addEventListener('click',async()=>{
 
 
 
-const FS=['xs','s','m','l','xl'],FSL={xs:'아주 작게',s:'더 작게',m:'원래대로',l:'조금 더 크게',xl:'아주 크게'};
+const FS=['xxs','xs','s','m','l','xl'],FSL={xxs:'가장 작게',xs:'아주 작게',s:'더 작게',m:'원래대로',l:'조금 더 크게',xl:'아주 크게'};
 let fsI=Math.max(0,FS.indexOf(document.documentElement.dataset.fs||'m'));
-function setFs(i){fsI=Math.min(4,Math.max(0,i));const f=FS[fsI];if(f==='m')delete document.documentElement.dataset.fs;else document.documentElement.dataset.fs=f;try{localStorage.setItem('gaslog.fs',f)}catch(e){}$('fsLbl').textContent=FSL[f];document.querySelectorAll('#fsLv i').forEach((x,k)=>x.classList.toggle('on',k===fsI));$('fsMinus').disabled=fsI===0;$('fsPlus').disabled=fsI===4}
+function setFs(i){fsI=Math.min(5,Math.max(0,i));const f=FS[fsI];if(f==='m')delete document.documentElement.dataset.fs;else document.documentElement.dataset.fs=f;try{localStorage.setItem('gaslog.fs',f)}catch(e){}$('fsLbl').textContent=FSL[f];document.querySelectorAll('#fsLv i').forEach((x,k)=>x.classList.toggle('on',k===fsI));$('fsMinus').disabled=fsI===0;$('fsPlus').disabled=fsI===5}
 setFs(fsI);
 $('fsMinus').addEventListener('click',()=>setFs(fsI-1));$('fsPlus').addEventListener('click',()=>setFs(fsI+1));
 loadLocal();migrate();labels();setFormTitle();unitP();render();
 setInterval(render,60000);
 /* 시동 효과: 앱을 열 때마다 바늘이 끝까지 올라갔다가 현재 값으로 돌아와요 */
-function setNeedle(d,t){const n=$('needle');n.style.transition=t;n.style.transform=`rotate(${d}deg)`}
+function setNeedle(d,t){for(const id of ['needle','needle2']){const n=$(id);n.style.transition=t;n.style.transform=`rotate(${d}deg)`}}
 function intro(delay=0){
   clearTimeout(introT);introDone=false;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){introDone=true;setNeedle(needleTo,'none');return}
@@ -468,10 +486,36 @@ function intro(delay=0){
 intro();
 /* 시동 소리: 녹음 파일 없이 휴대폰 안에서 직접 만들어요 */
 let AC=null,soundOn=false,soundHint=false;
-try{soundOn=localStorage.getItem('gaslog.sound')==='1'}catch(e){}
+soundOn=true;try{soundOn=localStorage.getItem('gaslog.sound')!=='0'}catch(e){}
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}try{if(AC.state==='suspended')AC.resume().catch(()=>{})}catch(e){}return AC}
 function engine(kind){
   const a=ac();if(!a)return;const t=a.currentTime+.03,start=kind==='start';
+  if(kind==='kurr'){
+    /* 디-쿠르르르-스: 스타터 "디" → 엔진 "쿠" → 떨리는 "르르르" → 김 빠지는 "스" */
+    const noise=(sec)=>{const b=a.createBuffer(1,Math.ceil(a.sampleRate*sec),a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=a.createBufferSource();n.buffer=b;return n};
+    // 디
+    const d1=a.createOscillator(),dg=a.createGain(),dbp=a.createBiquadFilter();d1.type='square';dbp.type='bandpass';dbp.frequency.value=1300;dbp.Q.value=2;
+    d1.frequency.setValueAtTime(560,t);d1.frequency.exponentialRampToValueAtTime(420,t+.12);
+    d1.connect(dbp);dbp.connect(dg);dg.connect(a.destination);
+    dg.gain.setValueAtTime(.0001,t);dg.gain.exponentialRampToValueAtTime(.3,t+.012);dg.gain.exponentialRampToValueAtTime(.0001,t+.14);d1.start(t);d1.stop(t+.16);
+    const ck=noise(.02),ckg=a.createGain();ckg.gain.value=.12;ck.connect(ckg);ckg.connect(a.destination);ck.start(t);
+    // 쿠르르르
+    const k0=t+.13,out=a.createGain(),lp=a.createBiquadFilter();lp.type='lowpass';lp.Q.value=2;{const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=200;hp.Q.value=.7;lp.connect(hp);hp.connect(out)}out.connect(a.destination);
+    const ws=a.createWaveShaper(),cv=new Float32Array(512);for(let i=0;i<512;i++){const x=i/256-1;cv[i]=Math.tanh(4*x)}ws.curve=cv;ws.connect(lp);
+    const gate=a.createGain();gate.gain.value=.5;gate.connect(ws);
+    const o1=a.createOscillator(),o2=a.createOscillator(),og=a.createGain();o1.type='sawtooth';o2.type='sawtooth';og.gain.value=.6;
+    o1.connect(gate);o2.connect(og);og.connect(gate);
+    const rn=noise(1.6),rng=a.createGain(),rlp=a.createBiquadFilter();rlp.type='bandpass';rlp.frequency.value=700;rlp.Q.value=.8;rng.gain.value=.9;rn.connect(rlp);rlp.connect(rng);rng.connect(gate);
+    const tr=a.createOscillator(),trg=a.createGain();tr.type='square';trg.gain.value=.5;tr.connect(trg);trg.connect(gate.gain);
+    o1.frequency.setValueAtTime(150,k0);o1.frequency.exponentialRampToValueAtTime(104,k0+.25);o1.frequency.linearRampToValueAtTime(92,k0+1.2);
+    o2.frequency.setValueAtTime(152,k0);o2.frequency.exponentialRampToValueAtTime(106,k0+.25);o2.frequency.linearRampToValueAtTime(94,k0+1.2);
+    tr.frequency.setValueAtTime(19,k0);tr.frequency.linearRampToValueAtTime(14,k0+1.1);
+    lp.frequency.setValueAtTime(2600,k0);lp.frequency.exponentialRampToValueAtTime(1500,k0+.3);lp.frequency.linearRampToValueAtTime(1100,k0+1.2);
+    out.gain.setValueAtTime(.0001,k0);out.gain.exponentialRampToValueAtTime(.4,k0+.04);out.gain.linearRampToValueAtTime(.3,k0+.3);
+    out.gain.setValueAtTime(.3,k0+.85);out.gain.exponentialRampToValueAtTime(.0001,k0+1.35);
+    for(const o of [o1,o2,tr]){o.start(k0);o.stop(k0+1.4)}rn.start(k0);rn.stop(k0+1.4);
+    return;
+  }
   if(kind==='ev'){
     /* 전기차: 띠링 + 위이잉 모터 소리 */
     const out=a.createGain();out.connect(a.destination);out.gain.setValueAtTime(.0001,t);
@@ -522,7 +566,7 @@ function ignite(){
   if(soundOn){if(mode==='ev'){engine('ev');intro(300)}else{engine('start');intro(560)}}
   else{intro(0);if(!soundHint){soundHint=true;toast('오른쪽 위 스피커를 켜면 시동 소리가 나요',null)}}
 }
-$('ign').addEventListener('click',ignite);
+$('ign').addEventListener('click',ignite);$('miniG').addEventListener('click',ignite);
 $('ign').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ignite()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>30000)intro()});
 addEventListener('pageshow',e=>{if(e.persisted)intro()});
