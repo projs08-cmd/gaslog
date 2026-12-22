@@ -64,7 +64,8 @@ button,input,textarea{font:inherit;color:inherit}
 .mode button[aria-pressed=true]{background:var(--acc);color:#fff}
 .r2 .mode{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 .r2 .mode::-webkit-scrollbar{display:none}
-.r2 .mode button{flex:1 0 auto;min-width:84px;max-width:170px;height:36px;padding:0 12px;font-size:13px}
+.r2 .mode button{flex:1 0 auto;min-width:84px;max-width:230px;height:40px;padding:0 14px;font-size:16px;font-weight:700}
+.r2 .mode button[aria-pressed=true]{font-size:18px;font-weight:900}
 .r2 .mode button:only-child{max-width:none}
 #carAdd{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer;padding:0}
 #carAdd svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
@@ -100,7 +101,7 @@ html{scroll-padding-top:170px}
 #carEdit{height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--panel);font-size:calc(13px*var(--fs));font-weight:700;cursor:pointer;white-space:nowrap}
 #carEdit:hover{background:var(--sup)}
 #carInfo{margin:0 0 8px;font-size:calc(13px*var(--fs));color:var(--mute);overflow-wrap:anywhere}
-#carInfo b{color:var(--ink)}
+#carInfo b{display:block;color:var(--ink);font-size:calc(28px*var(--fs));font-weight:900;line-height:1.25;letter-spacing:-.02em}
 #carDlg{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:20px}
 #carDlg::backdrop{background:rgba(0,0,0,.7)}
 #carDlg form{display:grid;gap:14px}
@@ -363,7 +364,7 @@ function showCars(){
   const box=$('carTabs');
   box.innerHTML=cars.map(c=>`<button type="button" data-car="${esc(c.id)}" aria-pressed="${c.id===car.id}">${esc(c.name)}</button>`).join('');
   const b=box.querySelector('[aria-pressed=true]');if(b)box.scrollLeft=b.offsetLeft-box.offsetLeft-(box.clientWidth-b.offsetWidth)/2;
-  $('carInfo').innerHTML=`<b>${esc(car.name)}</b>`+[FUEL[car.fuel]||'',car.plate,car.model].filter(Boolean).map(x=>' · '+esc(x)).join('');
+  $('carInfo').innerHTML=`<b>${esc(car.name)}</b>`+[FUEL[car.fuel]||'',car.plate,car.model].filter(Boolean).map(esc).join(' · ');
 }
 
 /* ticks */
