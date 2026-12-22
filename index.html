@@ -62,6 +62,13 @@ button,input,textarea{font:inherit;color:inherit}
 .mode{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
 .mode button{border:0;background:none;border-radius:999px;height:36px;padding:0 14px;font-size:calc(14px*var(--fs));font-weight:700;color:var(--mute);cursor:pointer;white-space:nowrap}
 .mode button[aria-pressed=true]{background:var(--acc);color:#fff}
+.r2 .mode{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.r2 .mode::-webkit-scrollbar{display:none}
+.r2 .mode button{flex:1 0 auto;min-width:84px;max-width:170px;height:36px;padding:0 12px;font-size:13px}
+.r2 .mode button:only-child{max-width:none}
+#carAdd{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer;padding:0}
+#carAdd svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
+#carAdd:hover{background:var(--sup)}
 .snd{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer;padding:0}
 .snd svg{width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .snd .spk{fill:var(--mute)}
@@ -89,7 +96,25 @@ button,input,textarea{font:inherit;color:inherit}
 .igntip i{display:inline-block;font-style:normal;color:var(--acc);animation:bob 1.4s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-3px)}}
 html{scroll-padding-top:170px}
-.syncrow{display:flex;justify-content:flex-end;margin:0 auto 10px}
+.syncrow{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0 auto 10px}
+#carEdit{height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--panel);font-size:calc(13px*var(--fs));font-weight:700;cursor:pointer;white-space:nowrap}
+#carEdit:hover{background:var(--sup)}
+#carInfo{margin:0 0 8px;font-size:calc(13px*var(--fs));color:var(--mute);overflow-wrap:anywhere}
+#carInfo b{color:var(--ink)}
+#carDlg{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:20px}
+#carDlg::backdrop{background:rgba(0,0,0,.7)}
+#carDlg form{display:grid;gap:14px}
+#carDlg h2{margin:0;font-size:calc(18px*var(--fs));font-weight:900}
+#carDlg .cap{margin:0 0 6px;font-size:calc(13px*var(--fs));color:var(--mute)}
+.fuels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fuels button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--sup);font-weight:700;font-size:calc(14px*var(--fs));cursor:pointer;white-space:nowrap;padding:0 4px}
+.fuels button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#cErr{margin:0;color:var(--acc2);font-size:calc(14px*var(--fs))}#cErr:empty{display:none}
+.cacts{display:flex;gap:10px}
+.cacts button{flex:1;height:50px;border-radius:14px;border:1px solid var(--line);background:transparent;font-weight:700;cursor:pointer;font-size:calc(15px*var(--fs));white-space:nowrap}
+#cSave{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:900}
+#cDel{min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--acc2);font-size:calc(14px*var(--fs));font-weight:700;cursor:pointer}
+#cDel.sure{background:rgba(255,61,46,.16);border:1px solid var(--acc)}
 </style>
 <header id="hdr"><div class="hin">
   <div class="r0"><button type="button" class="snd" id="sndBtn" aria-pressed="false" aria-label="시동 소리 켜기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z" class="spk"/><path id="sndWave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.2 5.5a6.3 6.3 0 0 1 0 9"/><path id="sndX" d="M13 8l4 4M17 8l-4 4"/></svg></button><div class="fs" role="group" aria-label="글자 크기" id="fsBox"><button type="button" id="fsMinus" aria-label="글자 작게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button><span class="trk" id="fsLv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><output id="fsLbl" class="sr" aria-live="polite">원래대로</output><button type="button" id="fsPlus" aria-label="글자 크게"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button></div></div>
@@ -102,8 +127,8 @@ html{scroll-padding-top:170px}
     </div>
   </div>
   <div class="r2">
-    <div class="mode" role="group" aria-label="차량 종류"><button type="button" id="mGas" aria-pressed="true">휘발유·경유</button><button type="button" id="mEv" aria-pressed="false">전기차</button></div>
-    
+    <div class="mode" role="group" aria-label="차량 선택" id="carTabs"></div>
+    <button type="button" id="carAdd" aria-label="차량 추가"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button>
   </div>
 </div></header>
 
@@ -146,10 +171,11 @@ form#add h2{margin:0;font-size:calc(17px*var(--fs));font-weight:700}
 #err{color:var(--acc2);font-size:calc(14px*var(--fs));margin:-6px 0 0;min-height:1em}
 </style>
 <section class="band" style="padding-top:14px">
-  <div class="wrap syncrow"><div id="sync"><i></i><span id="syncText">불러오는 중…</span></div></div>
+  <div class="wrap syncrow"><button type="button" id="carEdit">차 정보 수정</button><div id="sync"><i></i><span id="syncText">불러오는 중…</span></div></div>
   <div class="wrap hero">
     <div class="dash">
       <div>
+        <p id="carInfo"></p>
         <p class="lbl" id="sinceLbl">마지막 주유 후</p>
         <p class="big num"><b id="days">–</b><span id="daysUnit">일</span></p>
         <p id="lastDate"></p>
@@ -262,12 +288,22 @@ footer{color:var(--mute);font-size:calc(13px*var(--fs));text-align:center}
       <div class="bk">
         <div class="row"><button type="button" id="bCopy">백업 코드 복사</button><button type="button" id="bLoad">붙여넣은 코드로 복원</button></div>
         <textarea id="bTxt" aria-label="백업 코드" placeholder="백업 코드를 여기에 붙여넣으세요"></textarea>
-        <span id="bMsg">휘발유·경유와 전기차 기록이 모두 들어가요.</span>
+        <span id="bMsg">모든 차의 정보(차량 번호 포함)와 기록이 들어가요.</span>
       </div>
     </details>
   </div>
 </section>
 <footer class="band" style="padding-top:0" id="foot">매번 가득 채우고 기록하면 연비가 정확해요 · 기록은 내 계정에만 저장돼요.</footer>
+<dialog id="carDlg" aria-labelledby="cTitle"><form id="carForm" autocomplete="off" novalidate>
+  <h2 id="cTitle">차량 추가</h2>
+  <div class="field"><label for="cName">차 이름</label><input id="cName" maxlength="12" placeholder="예: 내 차, 아내 차"></div>
+  <div><p class="cap" id="cFuelCap">연료 종류</p><div class="fuels" id="cFuels" role="group" aria-labelledby="cFuelCap"></div></div>
+  <div class="field"><label for="cPlate">차량 번호 (선택)</label><input id="cPlate" maxlength="12" placeholder="예: 12가 3456"></div>
+  <div class="field"><label for="cModel">차종·연식 (선택)</label><input id="cModel" maxlength="24" placeholder="예: 쏘나타 2021년식"></div>
+  <p id="cErr" role="alert"></p>
+  <div class="cacts"><button type="button" id="cCancel">취소</button><button type="submit" id="cSave">저장</button></div>
+  <button type="button" id="cDel">이 차 지우기</button>
+</form></dialog>
 <div id="toast" role="status"><span id="toastText"></span><button type="button" id="undo">되돌리기</button></div>
 
 <script>
@@ -285,11 +321,11 @@ const r1=n=>Math.round(n*10)/10;
 const won=n=>Math.round(+n).toLocaleString('ko-KR');
 
 const M={
- gas:{act:'주유',q:'L',eff:'연비',effU:'km/L',per:'원/L',full:'가득 채움',fullW:'가득 주유',formT:'가득 채웠으면 기록하기',max:300,
+ gas:{act:'주유',eul:'를',ro:'로',q:'L',eff:'연비',effU:'km/L',per:'원/L',full:'가득 채움',fullW:'가득 주유',formT:'가득 채웠으면 기록하기',max:300,
   q:'L',qChips:[20,30,40,50],wChips:[[30000,'3만'],[50000,'5만'],[70000,'7만'],[100000,'10만']],diary:'주유 일기',
   low:'급출발·급가속을 줄이고 타이어 공기압을 확인해 보세요.',mid:'정속 주행과 불필요한 짐 줄이기로 더 올려 보세요.',
   foot:'매번 가득 채우고 기록하면 연비가 정확해요'},
- ev:{act:'충전',q:'kWh',eff:'전비',effU:'km/kWh',per:'원/kWh',full:'완충',fullW:'완충',formT:'충전했으면 기록하기',max:200,
+ ev:{act:'충전',eul:'을',ro:'으로',q:'kWh',eff:'전비',effU:'km/kWh',per:'원/kWh',full:'완충',fullW:'완충',formT:'충전했으면 기록하기',max:200,
   qChips:[10,20,40,60],wChips:[[5000,'5천'],[10000,'1만'],[20000,'2만'],[30000,'3만']],diary:'충전 일기',
   low:'급가속을 줄이고, 추운 날엔 히터 대신 시트·핸들 열선과 출발 전 예약 공조를 써 보세요.',mid:'회생제동을 활용하고 고속 주행을 줄이면 더 올라가요.',
   foot:'완충할 때 주행거리를 함께 적으면 전비가 정확해요'}
@@ -299,7 +335,36 @@ let needleTo=-90,introDone=false,introT=0,hiddenAt=0;
 let unsub=null,rows=[],db=null,base=null,LS='fuel-log-v1',lastDeleted=null,toastT=0,editId=null,synced=false;
 let mode='gas';try{if(localStorage.getItem('gaslog.mode')==='ev')mode='ev'}catch(e){}
 let T=M[mode];
-const isEv=r=>!!r.ev;
+/* 차량: 기록마다 car(차 번호표)를 붙여 차별로 나눠요 */
+const FUEL={g:'휘발유',d:'경유',l:'가스(LPG)',e:'전기'};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let cars=[],car=null,lastCar=null;
+const okCar=c=>c&&typeof c==='object'&&c.id&&typeof c.name==='string'&&c.name.trim();
+const cleanCar=c=>{const o={id:String(c.id),name:c.name.trim().slice(0,12),fuel:FUEL[c.fuel]?c.fuel:''};if(c.plate)o.plate=String(c.plate).trim().slice(0,12);if(c.model)o.model=String(c.model).trim().slice(0,24);return o};
+const carRows=id=>rows.filter(r=>r.car===id);
+function saveCars(){try{localStorage.setItem('gaslog.cars',JSON.stringify(cars))}catch(e){}}
+function freeName(n,id){let x=n,i=2;while(cars.some(c=>c.id!==id&&c.name===x))x=n.slice(0,9)+' '+i++;return x}
+/* 차가 정해지지 않은 예전 기록은 '내 차' / '내 전기차'로 */
+function defCar(ev){const id=ev?'c-ev':'c-gas';let c=cars.find(x=>x.id===id);if(!c){c={id,name:freeName(ev?'내 전기차':'내 차',id),fuel:ev?'e':''};cars.push(c)}return c}
+function assign(){let n=0;for(const r of rows){if(!valid(r))continue;if(!r.car||!cars.some(c=>c.id===r.car)){r.car=defCar(!!r.ev).id;n++}}if(n)saveLocal();return n}
+function loadCars(){
+  try{const v=JSON.parse(localStorage.getItem('gaslog.cars')||'[]');if(Array.isArray(v))cars=v.filter(okCar).map(cleanCar)}catch(e){}
+  const first=!cars.length;
+  if(first&&rows.length)try{if(!localStorage.getItem('gaslog.before-cars'))localStorage.setItem('gaslog.before-cars',JSON.stringify(rows))}catch(e){}
+  const n=assign();
+  if(!cars.length)defCar(mode==='ev');
+  saveCars();
+  let id='';try{id=localStorage.getItem('gaslog.car')||''}catch(e){}
+  pick(cars.find(c=>c.id===id)||cars.find(c=>(c.fuel==='e')===(mode==='ev'))||cars[0]);
+  return first&&n>0;
+}
+function pick(c){car=c;mode=c.fuel==='e'?'ev':'gas';try{localStorage.setItem('gaslog.car',c.id);localStorage.setItem('gaslog.mode',mode)}catch(e){}}
+function showCars(){
+  const box=$('carTabs');
+  box.innerHTML=cars.map(c=>`<button type="button" data-car="${esc(c.id)}" aria-pressed="${c.id===car.id}">${esc(c.name)}</button>`).join('');
+  const b=box.querySelector('[aria-pressed=true]');if(b)box.scrollLeft=b.offsetLeft-box.offsetLeft-(box.clientWidth-b.offsetWidth)/2;
+  $('carInfo').innerHTML=`<b>${esc(car.name)}</b>`+[FUEL[car.fuel]||'',car.plate,car.model].filter(Boolean).map(x=>' · '+esc(x)).join('');
+}
 
 /* ticks */
 let t='';for(let i=0;i<=10;i++){const a=Math.PI*(1-i/10),c=Math.cos(a),s=Math.sin(a),r0=i%5?66:62;t+=`<line x1="${100+r0*c}" y1="${100-r0*s}" x2="${100+71*c}" y2="${100-71*s}" stroke="${i>=8?'#ff3d2e':'#5a626d'}" stroke-width="${i%5?1.2:2}"/>`}
@@ -309,14 +374,14 @@ if(!$('fDate').value)$('fDate').value=today();
 $('fDate').max=today();
 
 function valid(r){return r&&typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&isFinite(+r.liters)&&+r.liters>0}
-const mine=()=>rows.filter(valid).filter(r=>isEv(r)===(mode==='ev'));
+const mine=()=>rows.filter(valid).filter(r=>r.car===car.id);
 
 function labels(){
   T=M[mode];
-  $('mGas').setAttribute('aria-pressed',mode==='gas');$('mEv').setAttribute('aria-pressed',mode==='ev');
+  showCars();
   $('sinceLbl').textContent='마지막 '+T.act+' 후';
   $('lDate').textContent=T.act+'한 날짜';$('lQty').textContent=T.act+'량';$('uQty').textContent=T.q;$('lWon').textContent=T.act+' 금액';
-  $('lOdoHint').textContent='('+T.eff+' 계산용)';$('lFull').textContent=T.full;$('lFullHint').textContent='끄면 부분 '+T.act+'으로 저장돼요';
+  $('lOdoHint').textContent='('+T.eff+' 계산용)';$('lFull').textContent=T.full;$('lFullHint').textContent='끄면 부분 '+T.act+T.ro+' 저장돼요';
   $('fLiters').max=T.max;
   $('chips').innerHTML=T.qChips.map(v=>`<button type="button" data-v="${v}">${v} ${T.q}</button>`).join('');
   $('wchips').innerHTML=T.wChips.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('');
@@ -368,7 +433,7 @@ function render(){
     $('days').textContent=d<=0?'오늘':d;
     $('daysUnit').textContent=d<=0?'':'일';
     $('lastDate').textContent=`${fmtY(list[0].date)} · ${r1(+list[0].liters)}${T.q} ${T.act}`;
-  }else{$('days').textContent='–';$('daysUnit').textContent='일';$('lastDate').textContent=`아직 기록이 없어요. 첫 ${T.act}을 기록해 보세요.`}
+  }else{$('days').textContent='–';$('daysUnit').textContent='일';$('lastDate').textContent=`아직 기록이 없어요. 첫 ${T.act}${T.eul} 기록해 보세요.`}
   let avg=null;
   if(n>1){avg=dayDiff(list[n-1].date,list[0].date)/(n-1)}
   const since=n?Math.max(0,dayDiff(list[0].date,today())):0;
@@ -376,7 +441,7 @@ function render(){
   if(avg&&avg>0){ratio=Math.min(1.08,since/avg);
     const left=Math.round(avg-since);
     $('gaugeNote').textContent=left>0?`평균 주기(${r1(avg)}일)까지 약 ${left}일 남았어요`:left===0?`오늘쯤 ${T.act}할 때예요`:`평균 주기보다 ${-left}일 지났어요`;
-  }else $('gaugeNote').textContent=`${T.act}을 2번 이상 기록하면 평균 주기를 계산해요`;
+  }else $('gaugeNote').textContent=`${T.act}${T.eul} 2번 이상 기록하면 평균 주기를 계산해요`;
   needleTo=-90+ratio*180;if(introDone)setNeedle(needleTo,'transform .8s cubic-bezier(.2,.9,.3,1.2)');
   const ym=today().slice(0,7),ml=list.filter(r=>r.date.slice(0,7)===ym);
   const month=ml.reduce((s,r)=>s+ +r.liters,0);
@@ -410,7 +475,7 @@ function migrate(){try{
 function toLocal(){if(unsub){try{unsub()}catch(e){}unsub=null}db=null;base=null;const keep=rows;loadLocal();const ids=new Set(rows.map(x=>x.id));keep.forEach(x=>{if(!ids.has(x.id))rows.push(x)});saveLocal();setSync(false,'이 기기에만 저장 중')}
 function setSync(on,txt){$('sync').className=on?'on':'';$('syncText').textContent=txt;synced=on;setFoot()}
 
-function clean(r){const o={date:r.date,liters:r.liters,at:r.at||Date.now()};if(r.odo>0)o.odo=r.odo;if(r.won>0)o.won=r.won;if(r.ev)o.ev=true;if(r.full===false)o.full=false;return o}
+function clean(r){const o={date:r.date,liters:r.liters,at:r.at||Date.now()};if(r.odo>0)o.odo=r.odo;if(r.won>0)o.won=r.won;if(r.ev)o.ev=true;if(r.full===false)o.full=false;if(r.car)o.car=r.car;return o}
 async function put(r){
   if(db&&base){await db.doc(base+'/'+r.id).set(clean(r))}
   else{rows=rows.filter(x=>x.id!==r.id).concat({id:r.id,...clean(r)});saveLocal();render()}
@@ -424,8 +489,41 @@ for(const [c,f] of [['chips','fLiters'],['wchips','fWon']])$(c).addEventListener
 $('fLiters').addEventListener('input',unitP);$('fWon').addEventListener('input',unitP);
 
 function resetForm(){editId=null;$('fLiters').value='';$('fOdo').value='';$('fWon').value='';$('fDate').value=today();$('fFull').checked=true;$('err').textContent='';setFormTitle();unitP()}
-function setMode(m){mode=m;try{localStorage.setItem('gaslog.mode',m)}catch(e){}labels();resetForm();render()}
-$('mGas').addEventListener('click',()=>{setMode('gas');ignite()});$('mEv').addEventListener('click',()=>{setMode('ev');ignite()});
+function setCar(c){pick(c);labels();resetForm();render()}
+$('carTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-car]');if(!b)return;const c=cars.find(x=>x.id===b.dataset.car);if(c&&c.id!==car.id)setCar(c);ignite()});
+
+/* 차량 추가·수정·지우기 */
+let dlgId=null,dlgFuel='';
+function showFuel(){$('cFuels').innerHTML=Object.entries(FUEL).map(([k,v])=>`<button type="button" data-f="${k}" aria-pressed="${k===dlgFuel}">${v}</button>`).join('')}
+function openCar(c){
+  dlgId=c?c.id:null;dlgFuel=c?c.fuel:'';
+  $('cTitle').textContent=c?'차 정보 수정':'차량 추가';
+  $('cName').value=c?c.name:'';$('cPlate').value=c&&c.plate||'';$('cModel').value=c&&c.model||'';$('cErr').textContent='';
+  const d=$('cDel');d.hidden=!c||cars.length<2;d.className='';d.textContent='이 차 지우기';
+  showFuel();$('carDlg').showModal();$('carDlg').scrollTop=0;
+}
+$('carAdd').addEventListener('click',()=>openCar(null));
+$('carEdit').addEventListener('click',()=>openCar(car));
+$('cCancel').addEventListener('click',()=>$('carDlg').close());
+$('cFuels').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;const f=b.dataset.f,old=cars.find(c=>c.id===dlgId);
+  if(old&&carRows(old.id).length&&(old.fuel==='e')!==(f==='e')){$('cErr').textContent='기록이 있는 차는 전기 ↔ 기름으로 바꿀 수 없어요. 새 차로 추가해 주세요.';return}
+  $('cErr').textContent='';dlgFuel=f;showFuel()});
+$('carForm').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('cName').value.trim(),old=cars.find(c=>c.id===dlgId);
+  if(!name){$('cErr').textContent='차 이름을 적어 주세요.';$('cName').focus();return}
+  if(cars.some(c=>c.id!==dlgId&&c.name===name)){$('cErr').textContent='같은 이름의 차가 있어요.';$('cName').focus();return}
+  if(!dlgFuel){$('cErr').textContent='연료 종류를 골라 주세요.';return}
+  const c=cleanCar({id:old?old.id:'c'+newId(),name,fuel:dlgFuel,plate:$('cPlate').value.trim(),model:$('cModel').value.trim()});
+  if(old){cars[cars.indexOf(old)]=c;const was=mode;pick(c);labels();if(was!==mode)resetForm();else setFormTitle();render()}else{cars.push(c);setCar(c)}
+  saveCars();$('carDlg').close();toast(old?`${name} 정보를 고쳤어요`:`${name} 추가했어요`,null);
+});
+$('cDel').addEventListener('click',()=>{
+  const c=cars.find(x=>x.id===dlgId);if(!c||cars.length<2)return;const d=$('cDel'),k=carRows(c.id).length;
+  if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent=k?`한 번 더 누르면 기록 ${k}건도 지워요`:'한 번 더 누르면 지워요';d.scrollIntoView({block:'nearest'});return}
+  const at=cars.indexOf(c);lastCar={car:c,at,rows:carRows(c.id)};lastDeleted=null;
+  cars.splice(at,1);rows=rows.filter(r=>r.car!==c.id);saveLocal();saveCars();setCar(cars[Math.max(0,at-1)]);
+  $('carDlg').close();toast(`${c.name} 차를 지웠어요`,true);
+});
 $('cancel').addEventListener('click',resetForm);
 
 $('add').addEventListener('submit',async e=>{
@@ -440,7 +538,7 @@ $('add').addEventListener('submit',async e=>{
   if(odo!==null){const prev=mine().filter(x=>x.id!==editId&&x.odo>0&&x.date<=date).sort((a,b)=>b.date.localeCompare(a.date))[0];
     if(prev&&odo<=prev.odo){$('err').textContent=`지난 기록(${Number(prev.odo).toLocaleString('ko-KR')} km)보다 커야 해요.`;return}}
   const old=editId?rows.find(x=>x.id===editId):null;
-  const r={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,7),date,liters:Math.round(l*100)/100,at:old?.at||Date.now()};
+  const r={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,7),date,liters:Math.round(l*100)/100,at:old?.at||Date.now(),car:car.id};
   if(odo!==null)r.odo=odo;if(wn)r.won=wn;if(mode==='ev')r.ev=true;if(!$('fFull').checked)r.full=false;
   const was=!!editId;
   $('save').disabled=true;
@@ -456,18 +554,33 @@ $('list').addEventListener('click',async e=>{
     setFormTitle();unitP();$('add').scrollIntoView({behavior:'smooth',block:'start'});return}
   const b=e.target.closest('button[data-del]');if(!b)return;
   const r=rows.find(x=>x.id===b.dataset.del);if(!r)return;
-  lastDeleted={...r};if(editId===r.id)resetForm();
+  lastDeleted={...r};lastCar=null;if(editId===r.id)resetForm();
   try{await del(r.id);toast(`${fmt(r.date)} 기록을 지웠어요`,true)}catch(err){toast('삭제하지 못했어요',null)}
 });
-$('undo').addEventListener('click',async()=>{if(lastDeleted){const r=lastDeleted;lastDeleted=null;try{await put(r)}catch(e){}}$('toast').classList.remove('show')});
+$('undo').addEventListener('click',async()=>{if(lastCar){const l=lastCar;lastCar=null;cars.splice(l.at,0,l.car);rows=rows.concat(l.rows);saveCars();saveLocal();setCar(l.car)}else if(lastDeleted){const r=lastDeleted;lastDeleted=null;try{await put(r)}catch(e){}}$('toast').classList.remove('show')});
 
 function toast(msg,undo){$('toastText').textContent=msg;$('undo').style.display=undo?'':'none';$('toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('show'),undo?6000:2500)}
 
-$('bCopy').addEventListener('click',async()=>{const code=JSON.stringify(rows.filter(valid).map(r=>({id:r.id,...clean(r)})));$('bTxt').value=code;try{await navigator.clipboard.writeText(code);$('bMsg').textContent='복사했어요. 메모장 등에 보관하세요.'}catch(e){$('bMsg').textContent='아래 코드를 길게 눌러 복사하세요.'}});
+$('bCopy').addEventListener('click',async()=>{const code=JSON.stringify({v:2,cars,rows:rows.filter(valid).map(r=>({id:r.id,...clean(r)}))});$('bTxt').value=code;try{await navigator.clipboard.writeText(code);$('bMsg').textContent='복사했어요. 메모장 등에 보관하세요.'}catch(e){$('bMsg').textContent='아래 코드를 길게 눌러 복사하세요.'}});
 $('bLoad').addEventListener('click',async()=>{
-  let a;try{a=JSON.parse($('bTxt').value);if(!Array.isArray(a))throw 0}catch(e){$('bMsg').textContent='코드가 올바르지 않아요.';return}
-  const list=a.filter(valid).map(r=>({...r,id:String(r.id||Date.now().toString(36)+Math.random().toString(36).slice(2,7)),liters:+r.liters,odo:+r.odo||0,won:+r.won||0}));
-  try{for(const r of list)await put(r);$('bMsg').textContent=list.length+'건을 복원했어요.'}catch(e){$('bMsg').textContent='일부 기록을 복원하지 못했어요.'}
+  /* 예전 코드(기록 목록만)와 새 코드(차량+기록)를 모두 읽어요 */
+  let a,cs=[];try{a=JSON.parse($('bTxt').value);if(a&&Array.isArray(a.rows)){cs=(Array.isArray(a.cars)?a.cars:[]).filter(okCar).map(cleanCar);a=a.rows}if(!Array.isArray(a))throw 0}catch(e){$('bMsg').textContent='코드가 올바르지 않아요.';return}
+  const list=a.filter(valid).map(r=>({...r,id:String(r.id||newId()),liters:+r.liters,odo:+r.odo||0,won:+r.won||0}));
+  const cur=car.id,blank=cars.length===1&&!rows.length&&/^c-(gas|ev)$/.test(cur)&&!car.plate&&!car.model;
+  if(blank&&cs.length)cars=[];
+  for(const c of cs){
+    const mineR=carRows(c.id),inR=list.filter(r=>r.car===c.id),i=cars.findIndex(x=>x.id===c.id);
+    /* 다른 휴대폰의 '내 차'와 섞이지 않게: 겹치는 기록이 없으면 따로 둬요 */
+    const had=rows.find(m=>m.car!==c.id&&inR.some(r=>r.id===m.id)),at=had&&cars.find(x=>x.id===had.car);
+    if(at){inR.forEach(r=>r.car=at.id);continue}
+    if(i>=0&&mineR.length&&inR.length&&!inR.some(r=>mineR.some(m=>m.id===r.id))){const id='c'+newId();inR.forEach(r=>r.car=id);c.id=id}
+    c.name=freeName(c.name,c.id);
+    const j=cars.findIndex(x=>x.id===c.id);if(j>=0)cars[j]=c;else cars.push(c);
+  }
+  const ids=new Set(list.map(r=>r.id));
+  rows=rows.filter(r=>!ids.has(r.id)).concat(list.map(r=>({id:r.id,...clean(r)})));
+  assign();if(!cars.length)defCar(false);saveLocal();saveCars();setCar(cars.find(c=>c.id===cur)||cars[0]);
+  $('bMsg').textContent=`${list.length}건을 복원했어요.`;
 });
 
 
@@ -477,7 +590,7 @@ let fsI=Math.max(0,FS.indexOf(document.documentElement.dataset.fs||'m'));
 function setFs(i){fsI=Math.min(5,Math.max(0,i));const f=FS[fsI];if(f==='m')delete document.documentElement.dataset.fs;else document.documentElement.dataset.fs=f;try{localStorage.setItem('gaslog.fs',f)}catch(e){}$('fsLbl').textContent=FSL[f];document.querySelectorAll('#fsLv i').forEach((x,k)=>x.classList.toggle('on',k===fsI));$('fsMinus').disabled=fsI===0;$('fsPlus').disabled=fsI===5}
 setFs(fsI);
 $('fsMinus').addEventListener('click',()=>setFs(fsI-1));$('fsPlus').addEventListener('click',()=>setFs(fsI+1));
-loadLocal();migrate();labels();setFormTitle();unitP();render();
+loadLocal();migrate();const moved=loadCars();labels();setFormTitle();unitP();render();
 setInterval(render,60000);
 /* 시동 효과: 앱을 열 때마다 바늘이 끝까지 올라갔다가 현재 값으로 돌아와요 */
 function setNeedle(d,t){for(const id of ['needle','needle2']){const n=$(id);n.style.transition=t;n.style.transform=`rotate(${d}deg)`}}
@@ -497,32 +610,6 @@ soundOn=true;try{soundOn=localStorage.getItem('gaslog.sound')!=='0'}catch(e){}
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}try{if(AC.state==='suspended')AC.resume().catch(()=>{})}catch(e){}return AC}
 function engine(kind){
   const a=ac();if(!a)return;const t=a.currentTime+.03,start=kind==='start';
-  if(kind==='kurr'){
-    /* 디-쿠르르르-스: 스타터 "디" → 엔진 "쿠" → 떨리는 "르르르" → 김 빠지는 "스" */
-    const noise=(sec)=>{const b=a.createBuffer(1,Math.ceil(a.sampleRate*sec),a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=a.createBufferSource();n.buffer=b;return n};
-    // 디
-    const d1=a.createOscillator(),dg=a.createGain(),dbp=a.createBiquadFilter();d1.type='square';dbp.type='bandpass';dbp.frequency.value=1300;dbp.Q.value=2;
-    d1.frequency.setValueAtTime(560,t);d1.frequency.exponentialRampToValueAtTime(420,t+.12);
-    d1.connect(dbp);dbp.connect(dg);dg.connect(a.destination);
-    dg.gain.setValueAtTime(.0001,t);dg.gain.exponentialRampToValueAtTime(.3,t+.012);dg.gain.exponentialRampToValueAtTime(.0001,t+.14);d1.start(t);d1.stop(t+.16);
-    const ck=noise(.02),ckg=a.createGain();ckg.gain.value=.12;ck.connect(ckg);ckg.connect(a.destination);ck.start(t);
-    // 쿠르르르
-    const k0=t+.13,out=a.createGain(),lp=a.createBiquadFilter();lp.type='lowpass';lp.Q.value=2;{const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=200;hp.Q.value=.7;lp.connect(hp);hp.connect(out)}out.connect(a.destination);
-    const ws=a.createWaveShaper(),cv=new Float32Array(512);for(let i=0;i<512;i++){const x=i/256-1;cv[i]=Math.tanh(4*x)}ws.curve=cv;ws.connect(lp);
-    const gate=a.createGain();gate.gain.value=.5;gate.connect(ws);
-    const o1=a.createOscillator(),o2=a.createOscillator(),og=a.createGain();o1.type='sawtooth';o2.type='sawtooth';og.gain.value=.6;
-    o1.connect(gate);o2.connect(og);og.connect(gate);
-    const rn=noise(1.6),rng=a.createGain(),rlp=a.createBiquadFilter();rlp.type='bandpass';rlp.frequency.value=700;rlp.Q.value=.8;rng.gain.value=.9;rn.connect(rlp);rlp.connect(rng);rng.connect(gate);
-    const tr=a.createOscillator(),trg=a.createGain();tr.type='square';trg.gain.value=.5;tr.connect(trg);trg.connect(gate.gain);
-    o1.frequency.setValueAtTime(150,k0);o1.frequency.exponentialRampToValueAtTime(104,k0+.25);o1.frequency.linearRampToValueAtTime(92,k0+1.2);
-    o2.frequency.setValueAtTime(152,k0);o2.frequency.exponentialRampToValueAtTime(106,k0+.25);o2.frequency.linearRampToValueAtTime(94,k0+1.2);
-    tr.frequency.setValueAtTime(19,k0);tr.frequency.linearRampToValueAtTime(14,k0+1.1);
-    lp.frequency.setValueAtTime(2600,k0);lp.frequency.exponentialRampToValueAtTime(1500,k0+.3);lp.frequency.linearRampToValueAtTime(1100,k0+1.2);
-    out.gain.setValueAtTime(.0001,k0);out.gain.exponentialRampToValueAtTime(.4,k0+.04);out.gain.linearRampToValueAtTime(.3,k0+.3);
-    out.gain.setValueAtTime(.3,k0+.85);out.gain.exponentialRampToValueAtTime(.0001,k0+1.35);
-    for(const o of [o1,o2,tr]){o.start(k0);o.stop(k0+1.4)}rn.start(k0);rn.stop(k0+1.4);
-    return;
-  }
   if(kind==='ev'){
     /* 전기차: 띠링 + 위이잉 모터 소리 */
     const out=a.createGain();out.connect(a.destination);out.gain.setValueAtTime(.0001,t);
@@ -579,6 +666,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 addEventListener('pageshow',e=>{if(e.persisted)intro()});
 
 setSync(false,'이 기기에 저장됨');
+if(moved)toast(`지금까지의 기록을 ${cars.map(c=>`'${c.name}'`).join(', ')}로 옮겼어요`,null);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
